@@ -1525,6 +1525,17 @@ else
     echo "    skipped (node not on PATH)"
 fi
 
+check "context recall corpus and eligibility controls"
+if command -v node >/dev/null 2>&1; then
+    if python3 "$REPO_DIR/scripts/test-context-recall.py" && node --test "$REPO_DIR/scripts/test-context-approval.js"; then
+        pass
+    else
+        fail "Context recall controls failed"
+    fi
+else
+    fail "node is required for context recall controls"
+fi
+
 # ---------------------------------------------------------------------------
 # 25. sync.sh refuses a downgrade. The state files record names only, so a sync
 #     from a checkout older than the install uninstalls every rule added since,

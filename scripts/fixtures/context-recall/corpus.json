@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "purpose": "Frozen synthetic expectations for T1; no production retrieval or approval channel.",
+  "aliases": {
+    "money back": [
+      "refund"
+    ],
+    "login timeout": [
+      "session"
+    ],
+    "kill switch": [
+      "rollback"
+    ],
+    "personal data logs": [
+      "telemetry"
+    ]
+  },
+  "sources": [
+    {
+      "id": "refund",
+      "path": "docs/refund.md",
+      "text": "Refund approvals require a manager.\n",
+      "repository": "shop",
+      "feature": "checkout",
+      "state": "eligible"
+    },
+    {
+      "id": "session",
+      "path": "docs/session.md",
+      "text": "Session credentials expire after twenty minutes.\n",
+      "repository": "shop",
+      "feature": null,
+      "state": "eligible"
+    },
+    {
+      "id": "rollback",
+      "path": "docs/rollback.md",
+      "text": "Rollback restores the legacy seat grid.\n",
+      "repository": "shop",
+      "feature": "seats",
+      "state": "eligible"
+    },
+    {
+      "id": "telemetry",
+      "path": "docs/telemetry.md",
+      "text": "Telemetry excludes email addresses.\n",
+      "repository": "shop",
+      "feature": null,
+      "state": "eligible"
+    },
+    {
+      "id": "other-refund",
+      "path": "docs/other-refund.md",
+      "text": "Refund approvals are automatic.\n",
+      "repository": "other-shop",
+      "feature": "checkout",
+      "state": "eligible"
+    },
+    {
+      "id": "old-seats",
+      "path": "docs/old-seats.md",
+      "text": "Seat grid uses the archived layout.\n",
+      "repository": "shop",
+      "feature": "archived-seats",
+      "state": "eligible"
+    },
+    {
+      "id": "cutoff-two",
+      "path": "docs/cutoff-two.md",
+      "text": "Booking cutoff is two hours before departure.\n",
+      "repository": "shop",
+      "feature": "booking",
+      "state": "eligible"
+    },
+    {
+      "id": "cutoff-three",
+      "path": "docs/cutoff-three.md",
+      "text": "Booking cutoff is three hours before departure.\n",
+      "repository": "shop",
+      "feature": "booking",
+      "state": "eligible"
+    },
+    {
+      "id": "changed",
+      "path": "docs/changed.md",
+      "text": "Inventory capacity was reviewed at a prior revision.\n",
+      "repository": "shop",
+      "feature": "inventory",
+      "state": "review-required"
+    },
+    {
+      "id": "missing",
+      "path": "docs/missing.md",
+      "text": "The original source is no longer reachable.\n",
+      "repository": "shop",
+      "feature": "inventory",
+      "state": "missing"
+    },
+    {
+      "id": "forgotten",
+      "path": "docs/forgotten.md",
+      "text": "Retry guidance was explicitly forgotten.\n",
+      "repository": "shop",
+      "feature": null,
+      "state": "forgotten"
+    },
+    {
+      "id": "superseded",
+      "path": "docs/superseded.md",
+      "text": "Obsolete refund guidance is retained as history.\n",
+      "repository": "shop",
+      "feature": "checkout",
+      "state": "superseded"
+    }
+  ],
+  "queries": [
+    {
+      "id": "Q01",
+      "group": "exact",
+      "terms": [
+        "refund"
+      ],
+      "expected": [
+        "refund"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": "checkout",
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q02",
+      "group": "exact",
+      "terms": [
+        "session"
+      ],
+      "expected": [
+        "session"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": null,
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q03",
+      "group": "exact",
+      "terms": [
+        "rollback"
+      ],
+      "expected": [
+        "rollback"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": "seats",
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q04",
+      "group": "exact",
+      "terms": [
+        "telemetry"
+      ],
+      "expected": [
+        "telemetry"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": null,
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q05",
+      "group": "alias",
+      "terms": [
+        "money back"
+      ],
+      "expected": [
+        "refund"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": "checkout",
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q06",
+      "group": "alias",
+      "terms": [
+        "login timeout"
+      ],
+      "expected": [
+        "session"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": null,
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q07",
+      "group": "alias",
+      "terms": [
+        "kill switch"
+      ],
+      "expected": [
+        "rollback"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": "seats",
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q08",
+      "group": "alias",
+      "terms": [
+        "personal data logs"
+      ],
+      "expected": [
+        "telemetry"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": null,
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q09",
+      "group": "scope",
+      "terms": [
+        "refund"
+      ],
+      "expected": [
+        "refund"
+      ],
+      "forbidden": [
+        "other-refund"
+      ],
+      "repository": "shop",
+      "feature": "checkout",
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q10",
+      "group": "scope",
+      "terms": [
+        "seat grid"
+      ],
+      "expected": [
+        "rollback"
+      ],
+      "forbidden": [
+        "old-seats"
+      ],
+      "repository": "shop",
+      "feature": "seats",
+      "gaps": {},
+      "conflicts": []
+    },
+    {
+      "id": "Q11",
+      "group": "freshness",
+      "terms": [
+        "inventory"
+      ],
+      "expected": [],
+      "forbidden": [
+        "changed"
+      ],
+      "repository": "shop",
+      "feature": "inventory",
+      "gaps": {
+        "changed": "drifted"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "Q12",
+      "group": "freshness",
+      "terms": [
+        "original source"
+      ],
+      "expected": [],
+      "forbidden": [
+        "missing"
+      ],
+      "repository": "shop",
+      "feature": "inventory",
+      "gaps": {
+        "missing": "missing"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "Q13",
+      "group": "conflict",
+      "terms": [
+        "booking cutoff"
+      ],
+      "expected": [
+        "cutoff-two",
+        "cutoff-three"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": "booking",
+      "gaps": {},
+      "conflicts": [
+        [
+          "cutoff-two",
+          "cutoff-three"
+        ]
+      ]
+    },
+    {
+      "id": "Q14",
+      "group": "conflict",
+      "terms": [
+        "departure",
+        "hours"
+      ],
+      "expected": [
+        "cutoff-two",
+        "cutoff-three"
+      ],
+      "forbidden": [],
+      "repository": "shop",
+      "feature": "booking",
+      "gaps": {},
+      "conflicts": [
+        [
+          "cutoff-two",
+          "cutoff-three"
+        ]
+      ]
+    },
+    {
+      "id": "Q15",
+      "group": "forget",
+      "terms": [
+        "retry guidance"
+      ],
+      "expected": [],
+      "forbidden": [
+        "forgotten"
+      ],
+      "repository": "shop",
+      "feature": null,
+      "gaps": {
+        "forgotten": "forgotten"
+      },
+      "conflicts": []
+    },
+    {
+      "id": "Q16",
+      "group": "forget",
+      "terms": [
+        "refund guidance"
+      ],
+      "expected": [],
+      "forbidden": [
+        "superseded"
+      ],
+      "repository": "shop",
+      "feature": "checkout",
+      "gaps": {
+        "superseded": "superseded"
+      },
+      "conflicts": []
+    }
+  ]
+}
