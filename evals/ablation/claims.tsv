@@ -1,0 +1,46 @@
+file	section	claim	class	action	enforced_by
+CLAUDE.md	What this repo is	CraftKit is the source of truth synced into 4 tools; product is rules/skills/commands/agents + bash	judgment	keep (1 line)
+CLAUDE.md	What this repo is	You run under the rules this repo defines; editing source changes future behavior	judgment	keep (1 line)
+CLAUDE.md	Commands	check.sh / install.sh / sync.sh / AGENTIC_SETUP=1 sync.sh command list	judgment	keep
+CLAUDE.md	Commands	Enumeration of ~30 invariants check.sh verifies	restates-code	delete	check.sh (each check's header comment)
+CLAUDE.md	Commands	Each check exists because that bug shipped; add a check when fixing a new class; confirm it fails first	judgment	keep (1 line)
+CLAUDE.md	Commands	sync.sh must print Sync complete; second run reports no work	enforceable	keep 1 line; CI enforces	.github/workflows/sync.yml
+CLAUDE.md	Commands	CI runs sync into fixture HOME, npm tarball install, uninstall	restates-code	delete	.github/workflows/sync.yml
+CLAUDE.md	Release	Bump package.json + README header + CHANGELOG section	enforceable	keep 1 line	check.sh 10
+CLAUDE.md	Release	release.yml tags, publishes via OIDC, self-heals, reads README header	restates-code	delete	.github/workflows/release.yml + check.sh 10
+CLAUDE.md	Release	Bump size table (major/minor/patch by change kind)	judgment	keep (compact)
+CLAUDE.md	Site	site/ derives from package.json; repo.js helpers resolved by check 41	restates-code	delete; keep 1 pointer	check.sh 41
+CLAUDE.md	Architecture	Content directories table (rules/skills/commands/agents/partials, alwaysApply semantics)	judgment	keep (compact)
+CLAUDE.md	Architecture	sync.sh passes, state files, removal loop	restates-code	delete; keep 1 line (delete = uninstall)	sync.sh
+CLAUDE.md	Architecture	Renaming a managed-block marker needs on-disk migration in every adapter	judgment	keep (compact)	check.sh 22 (retired literal only)
+CLAUDE.md	Architecture	Retiring a tool takes two releases (teardown pass)	judgment	keep (compact)	check.sh 13 (half)
+CLAUDE.md	Adapters	Adapter function-name contract	restates-code	delete; pointer to an existing adapter	check.sh 13
+CLAUDE.md	Adapters	Named agents install for Claude and Codex only	restates-code	delete	adapters/*.sh
+CLAUDE.md	Adapters	effective_<a>_agent_source hook	restates-code	delete	adapters/claude.sh, adapters/codex.sh
+CLAUDE.md	Adapters	Shared skill install ~/.agents/skills	restates-code	delete	check.sh 37
+CLAUDE.md	Adapters	platform: frontmatter mechanism table	restates-code	delete; keep 1 line	check.sh 23b
+CLAUDE.md	Adapters	Managed-block: preserve content outside markers	enforceable	keep 1 line	check.sh 21
+CLAUDE.md	Adapters	Codex specifics (paths, hook, budget)	restates-code	delete	adapters/codex.sh, scripts/test-codex.py
+CLAUDE.md	Adapters	Claude specifics (paths, hook registration)	restates-code	delete	adapters/claude.sh
+CLAUDE.md	Adapters	craftkitInject resolution order partials>rules>skills	judgment	keep (1 line)	check.sh 5, 30
+CLAUDE.md	Routing hook	Hook duplicates routing table; update both	enforceable	keep 1 line	check.sh 6, 15, 43
+CLAUDE.md	EVPMR	5-file EVPMR layout	restates-code	delete	rules/fe-rules.md
+CLAUDE.md	Authoring	Conflict check first (+ table + template)	judgment	keep (compact)
+CLAUDE.md	Authoring	Token audit (+ table)	judgment	keep (compact)
+CLAUDE.md	Authoring	README sync matrix rows for skills/agents/hooks/site/adapters/version	enforceable	delete; keep the unenforced rows	check.sh 9, 10, 24, 41, 43
+CLAUDE.md	Authoring	Discovery tree changed: update using-agent-skills.md and README	judgment	keep
+CLAUDE.md	Authoring	Agents are cold copies; prefer craftkitInject; omitClaudeMd	enforceable	keep 1 line	check.sh 5, 39
+CLAUDE.md	Authoring	Skill naming: platform prefix vs bare general name	judgment	keep
+CLAUDE.md	Writing levers	No-op test, leading words, state the positive, pointer wording, completion criteria	judgment	keep (compact)
+CLAUDE.md	Writing levers	No em-dash + exemptions	enforceable	delete detail; keep 1 clause	check.sh 19
+CLAUDE.md	Conventions	Never edit installed files	judgment	keep
+CLAUDE.md	Conventions	skills/ flat, one level	enforceable	delete	check.sh 3
+CLAUDE.md	Conventions	Routing drift guard aborts sync	enforceable	delete	sync.sh startup guard
+CLAUDE.md	Conventions	bash 3.2 compatible	enforceable	converted, delete	check.sh 44 (new)
+CLAUDE.md	Conventions	ensure_tools only behind AGENTIC_SETUP=1	enforceable	converted, delete	check.sh 45 (new)
+CLAUDE.md	Conventions	rtk prefix	restates-code	delete (global RTK.md already says it)
+AGENTS.md	all	Edit sources not installed copies; check.sh; sync twice; bash 3.2; see CLAUDE.md	judgment	keep (already minimal)	check.sh 44 covers bash 3.2
+CONTRIBUTING.md	The gate	check.sh + sync twice	judgment	point to CLAUDE.md
+CONTRIBUTING.md	What check.sh catches	14-item list of checks	restates-code	delete	check.sh
+CONTRIBUTING.md	Releasing	Publishing to npm is manual; no publish step	stale	delete (contradicts release.yml publish job)	.github/workflows/release.yml
+CONTRIBUTING.md	Conventions	Never edit installed files / bash 3.2 / routing entry / rtk	duplicate	delete (CLAUDE.md + check.sh 44 + sync guard)

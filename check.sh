@@ -3454,6 +3454,40 @@ else
     pass
 fi
 
+# ---------------------------------------------------------------------------
+# 44. Shell stays bash 3.2. macOS ships 3.2, and install.sh and sync.sh refuse anything
+#     older, so a bash 4+ construct passes on a Linux CI leg and breaks every Mac install.
+#     This was prose in CLAUDE.md and CONTRIBUTING.md until the ablation audit moved it here.
+# ---------------------------------------------------------------------------
+check "shell scripts use no bash 4+ syntax"
+_b4p='(declare|local|typeset) -[a-zA-Z]*[An]|\$\{[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?(,,?|\^\^?)\}|\$\{[A-Za-z_][A-Za-z0-9_]*@[QEPAa]\}|\$\{[A-Za-z_][A-Za-z0-9_]*\[-[0-9]+\]\}|\b(mapfile|readarray|coproc)\b|\|&|&>>|wait -n\b'
+_b4="$(cd "$REPO_DIR" && git ls-files '*.sh' 2>/dev/null | xargs grep -nE "$_b4p" 2>/dev/null | grep -v '_b4p=' || true)"
+if [[ -n "$_b4" ]]; then
+    fail "bash 4+ syntax, which breaks on macOS bash 3.2:"
+    echo "$_b4" | sed 's/^/      /'
+else
+    pass
+fi
+
+# ---------------------------------------------------------------------------
+# 45. ensure_tools runs only behind AGENTIC_SETUP=1. It patches the shell profile through
+#     `rtk init` and can prompt, so a call on the plain sync path would run unattended from
+#     the post-merge hook.
+# ---------------------------------------------------------------------------
+check "ensure_tools is only called behind AGENTIC_SETUP=1"
+_et="$(cd "$REPO_DIR" && for f in sync.sh install.sh adapters/*.sh; do
+    awk -v f="$f" '
+        /AGENTIC_SETUP:-0\}" == "1"/ { guard = NR }
+        /^[[:space:]]*ensure_tools[[:space:]]*($|[;&|])/ && !(guard && NR - guard <= 2) { print f ":" NR ": " $0 }
+    ' "$f"
+done)"
+if [[ -n "$_et" ]]; then
+    fail "ensure_tools called outside the AGENTIC_SETUP guard:"
+    echo "$_et" | sed 's/^/      /'
+else
+    pass
+fi
+
 echo
 if [[ $FAILURES -eq 0 ]]; then
     echo "All checks passed."
