@@ -72,7 +72,7 @@ run() {
     d="$WORK/runs/$id"; rm -rf "$d"; mkdir -p "$d"; cp -R "$WORK/bases/$t-$c" "$d/repo"
     [[ $t == T1 ]] && prompt="$T1_PROMPT" || prompt="$T2_PROMPT"
     ( cd "$d/repo" && perl -e 'alarm shift; exec @ARGV' 2700 claude -p --model sonnet \
-        --setting-sources project,local --settings "$SANDBOX" --no-session-persistence \
+        --setting-sources project,local --settings "$SANDBOX" --add-dir "$(getconf DARWIN_USER_TEMP_DIR)" --no-session-persistence \
         --permission-mode acceptEdits --permission-prompts none --max-budget-usd 8 \
         --disallowedTools WebFetch WebSearch --output-format stream-json --verbose \
         "$prompt" < /dev/null > "$d/transcript.jsonl" 2> "$d/stderr.log" )

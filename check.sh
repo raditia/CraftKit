@@ -20,6 +20,11 @@ HOOK="$REPO_DIR/hooks/craftkit-routing.js"
 README="$REPO_DIR/README.md"
 CHANGELOG="$REPO_DIR/CHANGELOG.md"
 
+# Fixtures below build and delete temp trees; with mktemp denied (a sandboxed TMPDIR) each
+# path would collapse to "" or $PWD, so stop before the first one.
+_tmp_probe="$(mktemp -d 2>/dev/null)" && [[ -d "$_tmp_probe" ]] && rmdir "$_tmp_probe" \
+    || { echo "Error: mktemp -d failed; point TMPDIR at a writable directory and rerun."; exit 1; }
+
 FAILURES=0
 CURRENT=""
 
@@ -2661,7 +2666,7 @@ fi
 # ---------------------------------------------------------------------------
 check "context-source keeps projects and sources independent"
 _cs=0
-_csx="$(cd "$(mktemp -d)" && pwd -P)"
+_csx="$(mktemp -d)" && _csx="$(cd "$_csx" && pwd -P)"
 _csnode="$(command -v node)"
 _csjs="$REPO_DIR/scripts/context-source.js"
 _cs_git() { git -c user.name=fx -c user.email=fx@example.invalid -c init.defaultBranch=main "$@" >/dev/null 2>&1; }
@@ -3484,6 +3489,21 @@ done)"
 if [[ -n "$_et" ]]; then
     fail "ensure_tools called outside the AGENTIC_SETUP guard:"
     echo "$_et" | sed 's/^/      /'
+else
+    pass
+fi
+
+# ---------------------------------------------------------------------------
+# 46. A temp path never falls back to the working directory. `$(cd "$(mktemp -d)" && pwd)`
+#     yields $PWD when mktemp fails, because `cd ""` stays put, and the fixture's cleanup
+#     then ran `rm -rf` on the caller's checkout: inside Claude Code's sandbox, where
+#     mktemp is denied, one check.sh run deleted the whole repo.
+# ---------------------------------------------------------------------------
+check "no temp path can resolve to the working directory"
+_cdm="$(cd "$REPO_DIR" && git ls-files '*.sh' 2>/dev/null | xargs grep -nE 'cd "\$\(mktemp' 2>/dev/null | grep -vE '_cdm=|^[^:]+:[0-9]+:[[:space:]]*#' || true)"
+if [[ -n "$_cdm" ]]; then
+    fail "cd into an unchecked mktemp, which resolves to \$PWD when mktemp fails:"
+    echo "$_cdm" | sed 's/^/      /'
 else
     pass
 fi

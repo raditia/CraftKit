@@ -52,3 +52,7 @@ Condition score = mean over the two tasks of the per-task median (0 to 20).
 Scope limit, stated in advance: rules, skills, commands and agents under `rules/ skills/ commands/ agents/ partials/` are the product shipped to other codebases (React Native, Android, iOS). These two tasks measure their value only for maintaining this repo, so a failing verdict on the global layer is reported, not acted on by deleting product files.
 
 Any failure mode seen in 2 or more of the 18 runs becomes a check or a test, not new prose.
+
+## Amendment 1, before any replicate ran
+
+The pilot found that `check.sh` deleted the entire checkout when run inside Claude Code's sandbox: `mktemp -d` is denied there, and `_csx="$(cd "$(mktemp -d)" && pwd -P)"` then resolved to `$PWD`, which a later `rm -rf "$_csx"` removed. The base commit moves forward to include the fix (a mktemp preflight plus check 46). That is a code change, identical in every condition. Replicates also get `--add-dir` on the macOS per-user temp dir so `mktemp` works under the sandbox. The child's permission layer still denies Bash commands containing `$(...)` or variable redirects with no prompt to answer; that limit is the same in every condition. Rubric, conditions and prune rule are unchanged.
