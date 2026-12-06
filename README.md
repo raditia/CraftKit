@@ -1,4 +1,4 @@
-# craftkit `v1.64.0`
+# craftkit `v1.65.0`
 
 [![npm](https://img.shields.io/npm/v/@raditia/craftkit)](https://www.npmjs.com/package/@raditia/craftkit)
 [![npm downloads](https://img.shields.io/npm/dw/@raditia/craftkit)](https://www.npmjs.com/package/@raditia/craftkit)
@@ -372,7 +372,7 @@ Skills name tiers rather than pinned model IDs. Claude derives tiers from accoun
 
 ## Managing skills
 
-Edit source files here. `sync.sh` generates installed copies. Follow the [authoring checklist](CLAUDE.md#critical-authoring-rules) and [contribution guide](CONTRIBUTING.md).
+Edit source files here. `sync.sh` generates installed copies. Follow the [contribution guide](CONTRIBUTING.md).
 
 ```bash
 bash check.sh

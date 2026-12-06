@@ -2918,7 +2918,8 @@ _TG_HOOKS_routing='gate-skill-first.js gate-announce-honored.js'
 # TC-001's baseline and the line prefixes allowed to differ from it: T13's spawn label in
 # rule 12a, the Codex next-step agreement #41 added after v1.58.0 shipped, and v1.60.0's
 # seventh ponytail tag, reuse, general PR follow-up routing, Codex task model selection,
-# untangle-codebase discovery, the papercuts section, and the Codex advice protocol.
+# untangle-codebase discovery, the papercuts section, the Codex advice protocol, and
+# v1.65.0's authoring pointer.
 _TG_BASE=v1.58.0
 _TG_ALLOW="- **Contract.** Rule 12's four fields plus the project's verify command;
 ## Papercuts
@@ -2933,6 +2934,7 @@ New code re-implementing a function or module the repo already has
 Every finding names its replacement:
 **Self-pass before reporting done.**
 | \"follow this PR\", \"address PR comments\", \"check PR CI\", \"monitor PR feedback\"
+Authoring/updating craftkit content
 Use pr-message for PR evidence and preflight, and pr-followup for authorized
 Use the actual project's architecture and verification commands. Generic Node
 or tooling repositories do not inherit React/EVPMR merely from a

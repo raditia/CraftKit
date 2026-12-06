@@ -7,6 +7,28 @@ stop a bug that had already shipped and gone unnoticed.
 Versions are cut by `.github/workflows/release.yml` on push to `main`: it reads the version
 from the README header and this file's matching `## <version>` section for the release notes.
 
+## v1.65.0 — 2026-12-06
+
+### Root instructions shrink to what an ablation showed they earn
+
+A blinded ablation (`evals/ablation/`, pre-registered before any run) gave 18 sandboxed agents two real
+repo tasks under three instruction sets: the full 27.7 KB CLAUDE.md plus the global craftkit layer, a
+pruned 3.7 KB domain CLAUDE.md, and a 0.2 KB root. Scores were 19.5, 20 and 19.5 of 20; the full set
+cost 2.2x per run. Under the registered rule both larger sets were dropped. `check.sh` already enforced
+every mechanical requirement the prose described, so the prose was redundant.
+
+- `CLAUDE.md` and `AGENTS.md` are the minimal root. The deleted text is recoverable from `a8bfa62`.
+- `CONTRIBUTING.md` drops its restated check list and a stale claim that npm publishing is manual.
+- `rules/using-agent-skills.md`'s `Skill authoring rules` section points at `check.sh` and
+  `scripts/sync-twice.sh` instead of the deleted CLAUDE.md checklist.
+- `check.sh` refuses to start when `mktemp -d` fails. Inside Claude Code's sandbox it deleted the whole
+  checkout: `_csx="$(cd "$(mktemp -d)" && pwd -P)"` resolved to `$PWD` and a later `rm -rf` removed it.
+  Check 46 rejects that shape; confirmed failing on the original line.
+- Check 44 rejects bash 4+ syntax and check 45 keeps `ensure_tools` behind `AGENTIC_SETUP=1`, replacing
+  prose. Both confirmed failing on an injected violation.
+- `scripts/sync-twice.sh` syncs into a throwaway HOME twice and fails on warnings or a non-idempotent
+  second run, so the two-sync gate is one command. Confirmed failing on an injected redo line.
+
 ## v1.64.0 — 2026-11-26
 
 ### Skill usage metrics, papercuts and routing evals
