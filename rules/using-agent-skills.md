@@ -403,7 +403,7 @@ State the call in one line ("doing this directly: 2 files" / "delegating: full t
 
 ## Skill authoring rules
 
-Authoring/updating craftkit content (rules, skills, commands, agents) is **repo-local** work, and it only happens inside the craftkit source repo, where that repo's own `CLAUDE.md` is always loaded. The full authoring checklist (conflict check, token audit, README-sync matrix) lives there under **"Critical authoring rules"**, not duplicated into this always-on global rule. When editing craftkit source, follow that section. Everywhere else, this section is inert.
+Authoring/updating craftkit content happens only in the craftkit source repo, where `check.sh` and `scripts/sync-twice.sh` are the checklist.
 
 ---
 

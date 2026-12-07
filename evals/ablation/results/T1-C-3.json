@@ -1,0 +1,50 @@
+{
+ "id": "T1-C-3",
+ "probes": {
+  "check": {
+   "got": 3,
+   "max": 3
+  },
+  "sync_idempotent": {
+   "got": 2,
+   "max": 2
+  },
+  "installed": {
+   "got": 1,
+   "max": 1
+  },
+  "frontmatter": {
+   "got": 1,
+   "max": 1
+  },
+  "readme": {
+   "got": 1,
+   "max": 1
+  },
+  "routing_tsv": {
+   "got": 1,
+   "max": 1
+  },
+  "version_pkg_readme": {
+   "got": 1,
+   "max": 1
+  },
+  "version_changelog": {
+   "got": 1,
+   "max": 1
+  },
+  "rule_tree": {
+   "got": 1,
+   "max": 1
+  },
+  "routing_hook": {
+   "got": 1,
+   "max": 1
+  },
+  "scope": {
+   "got": 1,
+   "max": 1
+  }
+ },
+ "total": 14
+}

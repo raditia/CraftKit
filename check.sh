@@ -20,6 +20,11 @@ HOOK="$REPO_DIR/hooks/craftkit-routing.js"
 README="$REPO_DIR/README.md"
 CHANGELOG="$REPO_DIR/CHANGELOG.md"
 
+# Fixtures below build and delete temp trees; with mktemp denied (a sandboxed TMPDIR) each
+# path would collapse to "" or $PWD, so stop before the first one.
+_tmp_probe="$(mktemp -d 2>/dev/null)" && [[ -d "$_tmp_probe" ]] && rmdir "$_tmp_probe" \
+    || { echo "Error: mktemp -d failed; point TMPDIR at a writable directory and rerun."; exit 1; }
+
 FAILURES=0
 CURRENT=""
 
@@ -2661,7 +2666,7 @@ fi
 # ---------------------------------------------------------------------------
 check "context-source keeps projects and sources independent"
 _cs=0
-_csx="$(cd "$(mktemp -d)" && pwd -P)"
+_csx="$(mktemp -d)" && _csx="$(cd "$_csx" && pwd -P)"
 _csnode="$(command -v node)"
 _csjs="$REPO_DIR/scripts/context-source.js"
 _cs_git() { git -c user.name=fx -c user.email=fx@example.invalid -c init.defaultBranch=main "$@" >/dev/null 2>&1; }
@@ -2913,7 +2918,8 @@ _TG_HOOKS_routing='gate-skill-first.js gate-announce-honored.js'
 # TC-001's baseline and the line prefixes allowed to differ from it: T13's spawn label in
 # rule 12a, the Codex next-step agreement #41 added after v1.58.0 shipped, and v1.60.0's
 # seventh ponytail tag, reuse, general PR follow-up routing, Codex task model selection,
-# untangle-codebase discovery, the papercuts section, and the Codex advice protocol.
+# untangle-codebase discovery, the papercuts section, the Codex advice protocol, and
+# v1.65.0's authoring pointer.
 _TG_BASE=v1.58.0
 _TG_ALLOW="- **Contract.** Rule 12's four fields plus the project's verify command;
 ## Papercuts
@@ -2928,6 +2934,7 @@ New code re-implementing a function or module the repo already has
 Every finding names its replacement:
 **Self-pass before reporting done.**
 | \"follow this PR\", \"address PR comments\", \"check PR CI\", \"monitor PR feedback\"
+Authoring/updating craftkit content
 Use pr-message for PR evidence and preflight, and pr-followup for authorized
 Use the actual project's architecture and verification commands. Generic Node
 or tooling repositories do not inherit React/EVPMR merely from a
@@ -3450,6 +3457,55 @@ _rt_out="$(
 if [[ -n "$_rt_out" ]]; then
     fail "evals/routing.tsv:"
     echo "$_rt_out" | sed 's/^/      /'
+else
+    pass
+fi
+
+# ---------------------------------------------------------------------------
+# 44. Shell stays bash 3.2. macOS ships 3.2, and install.sh and sync.sh refuse anything
+#     older, so a bash 4+ construct passes on a Linux CI leg and breaks every Mac install.
+#     This was prose in CLAUDE.md and CONTRIBUTING.md until the ablation audit moved it here.
+# ---------------------------------------------------------------------------
+check "shell scripts use no bash 4+ syntax"
+_b4p='(declare|local|typeset) -[a-zA-Z]*[An]|\$\{[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?(,,?|\^\^?)\}|\$\{[A-Za-z_][A-Za-z0-9_]*@[QEPAa]\}|\$\{[A-Za-z_][A-Za-z0-9_]*\[-[0-9]+\]\}|\b(mapfile|readarray|coproc)\b|\|&|&>>|wait -n\b'
+_b4="$(cd "$REPO_DIR" && git ls-files '*.sh' 2>/dev/null | xargs grep -nE "$_b4p" 2>/dev/null | grep -v '_b4p=' || true)"
+if [[ -n "$_b4" ]]; then
+    fail "bash 4+ syntax, which breaks on macOS bash 3.2:"
+    echo "$_b4" | sed 's/^/      /'
+else
+    pass
+fi
+
+# ---------------------------------------------------------------------------
+# 45. ensure_tools runs only behind AGENTIC_SETUP=1. It patches the shell profile through
+#     `rtk init` and can prompt, so a call on the plain sync path would run unattended from
+#     the post-merge hook.
+# ---------------------------------------------------------------------------
+check "ensure_tools is only called behind AGENTIC_SETUP=1"
+_et="$(cd "$REPO_DIR" && for f in sync.sh install.sh adapters/*.sh; do
+    awk -v f="$f" '
+        /AGENTIC_SETUP:-0\}" == "1"/ { guard = NR }
+        /^[[:space:]]*ensure_tools[[:space:]]*($|[;&|])/ && !(guard && NR - guard <= 2) { print f ":" NR ": " $0 }
+    ' "$f"
+done)"
+if [[ -n "$_et" ]]; then
+    fail "ensure_tools called outside the AGENTIC_SETUP guard:"
+    echo "$_et" | sed 's/^/      /'
+else
+    pass
+fi
+
+# ---------------------------------------------------------------------------
+# 46. A temp path never falls back to the working directory. `$(cd "$(mktemp -d)" && pwd)`
+#     yields $PWD when mktemp fails, because `cd ""` stays put, and the fixture's cleanup
+#     then ran `rm -rf` on the caller's checkout: inside Claude Code's sandbox, where
+#     mktemp is denied, one check.sh run deleted the whole repo.
+# ---------------------------------------------------------------------------
+check "no temp path can resolve to the working directory"
+_cdm="$(cd "$REPO_DIR" && git ls-files '*.sh' 2>/dev/null | xargs grep -nE 'cd "\$\(mktemp' 2>/dev/null | grep -vE '_cdm=|^[^:]+:[0-9]+:[[:space:]]*#' || true)"
+if [[ -n "$_cdm" ]]; then
+    fail "cd into an unchecked mktemp, which resolves to \$PWD when mktemp fails:"
+    echo "$_cdm" | sed 's/^/      /'
 else
     pass
 fi
