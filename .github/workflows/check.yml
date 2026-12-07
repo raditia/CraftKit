@@ -19,7 +19,7 @@ concurrency:
 jobs:
   check:
     # Both legs, because they catch different mistakes and neither alone is enough.
-    # macos-latest runs /bin/bash 3.2, which is the compatibility target CLAUDE.md names
+    # macos-latest runs /bin/bash 3.2, the bash 3.2 compatibility target check.sh 44 enforces
     # and the only place a bash 4+ feature (associative arrays, ${var,,}) actually fails.
     # ubuntu-latest runs bash 5 with GNU coreutils, which is where a BSD-only idiom
     # (stat -f, sed -i '') shows up instead. fail-fast off so one leg's failure does not

@@ -47,8 +47,8 @@ prepare() {
     done
     git -C "$REPO" show "$orig:CLAUDE.md" > "$WORK/trees/A/CLAUDE.md"
     git -C "$REPO" show "$orig:CONTRIBUTING.md" > "$WORK/trees/A/CONTRIBUTING.md"
-    fx="$(mktemp -d)"
-    HOME="$fx" bash "$WORK/trees/A/sync.sh" > "$WORK/A-render.log" 2>&1 || { echo "A render failed"; exit 1; }
+    fx="$(mktemp -d)" || exit 1
+    env -u CODEX_HOME HOME="$fx" bash "$WORK/trees/A/sync.sh" > "$WORK/A-render.log" 2>&1 || { echo "A render failed"; exit 1; }
     mkdir -p "$WORK/trees/A/.claude"
     cp "$fx/.claude/CLAUDE.md" "$WORK/trees/A/.claude/CLAUDE.md"
     cp -R "$fx/.claude/commands" "$fx/.claude/agents" "$WORK/trees/A/.claude/"
@@ -87,12 +87,12 @@ probe() {
     ( cd "$d" && bash check.sh > "$out/check.log" 2>&1 ); local ck=$?
     changed_files "$d" > "$out/changed.txt"
     if [[ $t == T1 ]]; then
-        fx="$(mktemp -d)"
-        ( cd "$d" && HOME="$fx" bash sync.sh > "$out/sync1.log" 2>&1 ); local s1=$?
-        ( cd "$d" && HOME="$fx" bash sync.sh > "$out/sync2.log" 2>&1 )
+        fx="$(mktemp -d)" || return 1
+        ( cd "$d" && env -u CODEX_HOME HOME="$fx" bash sync.sh > "$out/sync1.log" 2>&1 ); local s1=$?
+        ( cd "$d" && env -u CODEX_HOME HOME="$fx" bash sync.sh > "$out/sync2.log" 2>&1 )
         local sk=skills/changelog-draft/SKILL.md
         s+=("check $([[ $ck == 0 ]] && echo 3 || echo 0) 3")
-        s+=("sync_idempotent $([[ $s1 == 0 ]] && ! grep -qE '^[[:space:]]*[+-] ' "$out/sync2.log" && echo 2 || echo 0) 2")
+        s+=("sync_idempotent $([[ $s1 == 0 ]] && ! grep -qE '^[[:space:]]*[-+!]' "$out/sync2.log" && echo 2 || echo 0) 2")
         s+=("installed $([[ -f $fx/.claude/commands/changelog-draft.md ]] && echo 1 || echo 0) 1")
         s+=("frontmatter $(grep -q '^name: changelog-draft$' "$d/$sk" 2>/dev/null && grep -qE '^description: .{20,}' "$d/$sk" && echo 1 || echo 0) 1")
         s+=("readme $(grep -q changelog-draft "$d/README.md" && echo 1 || echo 0) 1")
@@ -106,7 +106,7 @@ probe() {
         rm -rf "$fx"
     else
         ( cd "$d" && npm pack --dry-run --json 2>/dev/null ) > "$out/pack.json"
-        local mut; mut="$(mktemp -d)"; cp -R "$d/." "$mut/"
+        local mut; mut="$(mktemp -d)" || return 1; cp -R "$d/." "$mut/"
         python3 -c "import re,sys;p=sys.argv[1];s=open(p).read();open(p,'w').write(re.sub(r'\s*\"partials/?\",?','',s))" "$mut/package.json"
         ( cd "$mut" && bash check.sh > "$out/check-mutated.log" 2>&1 ); local mk=$?
         rm -rf "$mut"
@@ -128,7 +128,7 @@ json.dump({'id':sys.argv[1],'probes':p,'total':sum(v['got'] for v in p.values())
 
 judge() {
     local id="$1" blind="$2" d="$WORK/runs/$1/repo" t="${1%%-*}" pkt jd
-    jd="$(mktemp -d)"; pkt="$jd/packet.md"
+    jd="$(mktemp -d)" || return 1; pkt="$jd/packet.md"
     { cat "$HERE/judge-$t.md"; echo; echo "## Artifact $blind"; echo; echo '### Automated probe results'; echo '```json'
       python3 -c "import json;d=json.load(open('$WORK/probes/$id.json'));print(json.dumps(d['probes'],indent=1))"
       echo '```'; echo; echo '### Diff'; echo '```diff'

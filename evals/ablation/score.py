@@ -7,7 +7,6 @@
 import json, pathlib, random, re, statistics, sys
 
 TEXT = re.compile(r"(?:^|[\s'\"/=])((?:\.claude/|docs/|rules/|skills/|commands/|agents/|partials/)?[\w./-]*\.md)\b")
-ROOT_TEXT = {"CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md"}
 
 
 def runs(work):
@@ -65,7 +64,7 @@ def audit(work, rid):
                     outside.add(p)
             if c["name"] in ("Read", "Grep", "Glob", "Bash"):
                 for m in TEXT.finditer(blob):
-                    path = m.group(1).replace(repo + "/", "").lstrip("./")
+                    path = m.group(1).replace(repo + "/", "").removeprefix("./")
                     if path and path != "CHANGELOG.md":
                         opened.add(path)
     return {"init": init, "skills": skills, "opened_text": sorted(opened), "outside_repo": sorted(outside),
@@ -79,7 +78,9 @@ def report(work):
         t, c, r = rid.split("-")
         pr = json.loads((work / "probes" / f"{rid}.json").read_text())
         js, why = judge_score(work, rid)
-        total = pr["total"] + (js or 0)
+        if js is None:
+            raise SystemExit(f"{rid}: judge result {why}; rerun harness.sh judge before scoring")
+        total = pr["total"] + js
         a = audit(work, rid)
         rows.append((rid, key.get(rid), pr["total"], js, total, a, why, pr["probes"]))
         per.setdefault((t, c), []).append(total)

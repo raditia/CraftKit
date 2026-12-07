@@ -2,8 +2,8 @@ name: Sync end to end
 
 # check.sh deliberately never runs a full sync: four adapters into a fixture HOME take over
 # a minute, and the gate has to stay fast enough that people run it locally. So the other
-# half of CLAUDE.md's verification (sync prints "Sync complete.", a second run reports no
-# work) only ever ran on the author's machine. This runs it, plus the two paths a local
+# half of the gate, scripts/sync-twice.sh locally (sync prints "Sync complete.", a second run reports no
+# work), runs here too, plus the two paths a local
 # sync never exercises: installing from the npm tarball, and uninstalling a deleted file.
 on:
   pull_request:
