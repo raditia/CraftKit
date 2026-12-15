@@ -98,17 +98,15 @@ Announce the detected platform and the selected agents before proceeding.
 
 ## Phase 5: Dynamic parallel validation agents
 
-Launch selected agents using **Runtime execution** above. Each specialist is isolated and read-only. Pass full file contents and the task payload explicitly, and use all available concurrency before waiting.
+Launch selected agents using **Runtime execution** above. Each specialist is isolated and read-only. Pass the task payload explicitly, and use all available concurrency before waiting.
 
 **Do not wait by polling.** Never `grep`/`sleep`-loop over task output files (`tasks/*.output`) to detect completion. Use native completion notifications or the host wait tool to collect each agent result. Spin-loops keep running for minutes after the agents already finished. On wake, read the returned results and go straight to synthesis.
 
 **Write tests while they run.** The agents are read-only and the implementation is already type-clean, so the main thread starts Phase 6 authoring right after spawning, instead of idling until they return. Author the test files only; the test run waits for synthesis, because an `[ERROR]` fix can change the code under test. A fix that does touch tested behavior costs a few test edits, which is less than a full agent round of idle time.
 
-Every agent gets the same user message. Not the whole context doc: shipping all of it to
-six agents duplicated up to 600 lines six times. The `### Spec` subsection stays because
-the classifier asks `code-quality` to check spec conformance against it, which is the one
-thing a freshly built module most needs reviewed; Task Plan and Decisions do not help a
-reviewer and are dropped.
+Use **Scoped reviewer packets (Codex pilot)** when requested. By default every agent gets
+the same packet with full file contents. Include the spec for conformance review and omit the task
+plan and decisions.
 
 ```
 FILES:

@@ -31,6 +31,8 @@ Load context for the detected platform:
 
 ## Phase 1: Fast gates (all in parallel)
 
+On Codex, apply the runtime evidence reuse rule before launching checks or reviewers.
+
 Type/build and lint finish in seconds and run first, as parallel Bash calls; a failure there stops the run before any agent tokens are spent. The test run is the slow gate and the agents do not depend on it, so it launches in the **same message** as the Phase 2 agents, and wall-clock becomes the slower of the two instead of their sum. The price: a branch whose tests fail has still paid for its review, whose findings are reported alongside the failure.
 
 | Platform | Type/build | Lint | Test, launched in Phase 2 |
@@ -46,7 +48,7 @@ Type/build and lint finish in seconds and run first, as parallel Bash calls; a f
 PHASE 1  (platform: <RN/web | Android | iOS>)
 type/build: PASS / FAIL / n-a
 lint:       PASS / FAIL
-test:       launched with Phase 2
+test:       reused / pending Phase 2
 → Proceeding to classification / BLOCKED: fix above first
 ```
 
@@ -60,15 +62,12 @@ Apply the parallel workflow classifier injected above. Announce selected agents 
 
 ## Phase 2: Tests + dynamic parallel agents
 
-Launch the platform's test command and the selected agents using **Runtime execution** above. A test-only diff still runs tests. Report the completed test result as `test: PASS / FAIL (N tests)`. Pass the task payload to each isolated, read-only specialist; collect every result before synthesis.
+Use **Runtime execution** above to reuse eligible Codex evidence and launch the remaining tests and agents. A test-only diff still needs a test result. Report the completed result as `test: PASS / FAIL (N tests)`. Pass the task payload to each isolated, read-only specialist; collect every result before synthesis.
 
 **Do not wait by polling.** Never `grep`/`sleep`-loop over task output files (`tasks/*.output`) to detect completion. Use native completion notifications or the host wait tool to collect each agent and the background test result. Spin-loops keep running for minutes after the agents already finished (observed: agents done in <2 min, poll loop burned 12 min more). On wake, read the returned results and go straight to Phase 3.
 
-Every agent gets the same user message. **Pass full file contents, not just the diff.** An agent
-holding only a diff cannot see the surrounding code, so it reads the files itself, and every read
-is a round-trip that re-sends its whole growing context: three reads on a 20k base bills about
-`20 + 28 + 36 + 44`, not `44`. Contents passed once cost once. Break-even is roughly two reads per
-agent, which any non-trivial change exceeds.
+Use **Scoped reviewer packets (Codex pilot)** when requested. By default every agent gets
+the same packet with full file contents and the diff.
 
 ```
 CHANGED FILES (full contents):

@@ -1437,7 +1437,7 @@ _ucrun "1.10.0" | grep -q 'v1.10.0 is available' || { fail "no notice for 1.10.0
 rm -rf "$_uh"
 [[ $_uc -eq 0 ]] && pass
 
-# 24b. Codex hooks load full applicable rules and block a turn that edits without
+# 24b. Codex hooks load applicable startup rules and block a turn that edits without
 # verification. Its native transcript is not a stable API, so exercise lifecycle payloads
 # directly, including a dirty file that predates the turn and an automatic continuation.
 check "Codex gateway loads rules and enforces verification"
@@ -2102,21 +2102,22 @@ done
 [[ $_dc -eq 0 ]] && pass
 
 # ---------------------------------------------------------------------------
-# 34. Every parallel orchestrator passes full file contents to its agents, so
-#     the always-on claim in rules/grounding.md stays true. It shipped false for
-#     two of three: parallel-review and parallel-ship passed a diff only, while
-#     the rule told agents a gap in the payload is a gap to name. Holding read
-#     tools and no contents, they read instead, and each read is a round-trip
-#     that re-sends the agent's whole growing context. Observed at 63-75k input
-#     per agent on a three-agent review.
+# 34. Keep the full-file default and the explicit Codex pilot aligned with grounding.
 # ---------------------------------------------------------------------------
-check "parallel orchestrators pass file contents, as grounding promises"
+check "parallel orchestrators preserve review evidence in both packet modes"
 _pc=0
 grep -q "pass full file contents" "$REPO_DIR/rules/grounding.md" \
     || { fail "rules/grounding.md no longer promises full file contents; either restore it or drop check 34, because the two must agree"; _pc=1; }
 for _o in parallel-review parallel-ship parallel-build; do
-    grep -q "full file contents" "$REPO_DIR/commands/$_o.md" \
-        || { fail "commands/$_o.md does not pass full file contents, so its agents read files themselves and each read re-bills their whole context"; _pc=1; }
+    _f="$COMMANDS_DIR/$_o.md"
+    grep -q 'craftkitInject: .*parallel-classifier' "$_f" &&
+        grep -Fq 'Scoped reviewer packets (Codex pilot)' "$_f" &&
+        grep -Fq 'full file contents' "$_f" \
+        || { fail "commands/$_o.md does not route both reviewer packet modes"; _pc=1; }
+done
+for _phrase in 'explicitly requests scoped reviewer packets on Codex' "workflow's full-file packet" 'affected axis as INCOMPLETE'; do
+    grep -Fq "$_phrase" "$PARTIALS_DIR/parallel-classifier.md" \
+        || { fail "parallel-classifier lost its reviewer packet guard: $_phrase"; _pc=1; }
 done
 [[ $_pc -eq 0 ]] && pass
 
@@ -2919,9 +2920,10 @@ _TG_HOOKS_routing='gate-skill-first.js gate-announce-honored.js'
 # rule 12a, the Codex next-step agreement #41 added after v1.58.0 shipped, and v1.60.0's
 # seventh ponytail tag, reuse, general PR follow-up routing, Codex task model selection,
 # untangle-codebase discovery, the papercuts section, the Codex advice protocol, and
-# v1.65.0's authoring pointer.
+# v1.65.0's authoring pointer, and the Codex sequential default.
 _TG_BASE=v1.58.0
-_TG_ALLOW="- **Contract.** Rule 12's four fields plus the project's verify command;
+_TG_ALLOW="The parallel orchestrators pass full file contents
+- **Contract.** Rule 12's four fields plus the project's verify command;
 ## Papercuts
 When a craftkit skill, hook or gate misbehaves
 {\"ts\":\"<ISO>\"
@@ -2940,6 +2942,24 @@ Use the actual project's architecture and verification commands. Generic Node
 or tooling repositories do not inherit React/EVPMR merely from a
 PR CI/comments use
 Node/tooling repositories do not inherit React/EVPMR from
+Build, review, and ship use \`parallel-build\`, \`parallel-review\`, and \`parallel-ship\` when native
+spawning is available; otherwise use \`build\`, \`review\`, and \`ship\`.
+planning uses \`define\`; test authoring uses the platform's test skill; PR descriptions use
+Use the smallest unit that fits: coupled work and integration stay in the main task;
+investigation, review, or testing goes to a read-only subagent; parallel edits use separate
+worktrees. Give each delegated unit a goal, output, and verify command
+Keep quick, coupled work (up to two files, about 2 minutes) direct; delegate when useful.
+The Codex SessionStart hook loads the full applicable rule bodies.
+The Codex SessionStart hook loads concise rules and points to details.
+Use the sequential twin only when spawning is unavailable:
+If a requested parallel workflow cannot spawn, use its sequential twin:
+Use \`build\`, \`review\`, and \`ship\` by default.
+Use \`parallel-build\`, \`parallel-review\`, and \`parallel-ship\` on explicit request with native spawning.
+Broken behavior uses \`fix\`; planning uses \`define\`; test authoring uses
+PR descriptions use
+Keep coupled work and integration in the main task.
+for investigation, review, or testing and separate worktrees
+Give each delegated unit a goal, output, and verify command
 → /docs  (dual-audience,
 → /clarity  (no invented facts
 Keep the configured model; Codex reasoning tiers are low, medium, and high.
@@ -3137,9 +3157,9 @@ sys.exit(0 if any(g.get('matcher')=='Edit|Write' for g in s['hooks']['PreToolUse
         grep -q 'skill-first' <<<"$out" && _no "gates.routing=off with director on still injects the skill-first gate"
         ;;
     codex)
-        ( cd "$r" && python3 scripts/test-codex.py CodexGatewayTests.test_director_config_overrides_delegate_env \
+        ( cd "$r" && python3 scripts/test-codex.py CodexGatewayTests.test_codex_director_config_controls_delegation \
             CodexGatewayTests.test_verify_gate_off_never_blocks CodexGatewayTests.test_delegate_gate_is_opt_in_for_codex ) >/dev/null 2>&1 \
-            || _no "the Codex hook ignores gates.director or gates.verify (scripts/test-codex.py)"
+            || _no "the Codex hook ignores gates.codex_director or gates.verify (scripts/test-codex.py)"
         ;;
     extras)
         mkdir -p "$x/bin" "$x/nonpm"
@@ -3258,13 +3278,13 @@ NPMEOF
         grep -qx 'dashboard=off' "$x/c/.craftkit-state/config" || _no "the resolve after --configure saved CRAFTKIT_DASHBOARD over the checklist answer"
         # E2: runtime gates match the rendered install; the next sync restores the saved config.
         printf 'gates.verify=off\n' > "$x/c/.craftkit-state/config"
-        out="$(export HOME="$x/c" CRAFTKIT_GATES_DIRECTOR=on CRAFTKIT_GATES_VERIFY=on; . "$lib"; craftkit_config_resolve; echo "$CK_gates_director $CK_gates_verify")"
-        [[ "$out" == "on on" ]] || _no "CRAFTKIT_GATES_* did not override this run: $out"
-        [[ "$(cat "$x/c/.craftkit-state/gate-director" 2>/dev/null)" == on && "$(cat "$x/c/.craftkit-state/gate-verify" 2>/dev/null)" == on ]] \
+        out="$(export HOME="$x/c" CRAFTKIT_GATES_DIRECTOR=on CRAFTKIT_GATES_CODEX_DIRECTOR=on CRAFTKIT_GATES_VERIFY=on; . "$lib"; craftkit_config_resolve; echo "$CK_gates_director $CK_gates_codex_director $CK_gates_verify")"
+        [[ "$out" == "on on on" ]] || _no "CRAFTKIT_GATES_* did not override this run: $out"
+        [[ "$(cat "$x/c/.craftkit-state/gate-director" 2>/dev/null)" == on && "$(cat "$x/c/.craftkit-state/gate-codex_director" 2>/dev/null)" == on && "$(cat "$x/c/.craftkit-state/gate-verify" 2>/dev/null)" == on ]] \
             || _no "a CRAFTKIT_GATES_* override did not reach runtime gate state"
         [[ "$(cat "$x/c/.craftkit-state/config")" == gates.verify=off ]] || _no "a gate env override changed the saved config"
         _rv >/dev/null
-        [[ ! -e "$x/c/.craftkit-state/gate-director" && "$(cat "$x/c/.craftkit-state/gate-verify" 2>/dev/null)" == off ]] \
+        [[ ! -e "$x/c/.craftkit-state/gate-director" && ! -e "$x/c/.craftkit-state/gate-codex_director" && "$(cat "$x/c/.craftkit-state/gate-verify" 2>/dev/null)" == off ]] \
             || _no "a sync without env overrides did not restore the saved gate choices"
         printf 'gates.verify=on\n' > "$x/c/.craftkit-state/config"
         out="$(export HOME="$x/c" CRAFTKIT_GATES_VERIFY=off; . "$lib"; craftkit_config_resolve; echo ${CK_gates_verify:-unset})"
@@ -3380,9 +3400,9 @@ for _f in "$REPO_DIR"/hooks/*.js; do
     [[ "$(basename "$_f")" == gate-* ]] && continue
     awk -v f="${_f#$REPO_DIR/}" -v vr="$_TG_VOCAB_routing" -v vv="$_TG_VOCAB_verify" -v vd="$_TG_VOCAB_director" '
         /^}/ { g = "" }
-        match($0, /\/\/ flag: gates\.[a-z]+/) { g = substr($0, RSTART + 15, RLENGTH - 15) }
+        match($0, /\/\/ flag: gates\.[a-z_]+/) { g = substr($0, RSTART + 15, RLENGTH - 15) }
         /^[[:space:]]*\/\// { next }
-        { h = ""; if ($0 ~ vr) h = "routing"; else if ($0 ~ vv) h = "verify"; else if ($0 ~ vd) h = "director"
+        { h = ""; if ($0 ~ vr) h = "routing"; else if ($0 ~ vv) h = "verify"; else if ($0 ~ vd) h = (f == "hooks/craftkit-codex.js" ? "codex_director" : "director")
           if (h != "" && h != g) print f ":" FNR ": " h " gate text outside a gates." h " branch: " $0 }' "$_f"
 done)"
 if [[ -n "$_gv_out" ]]; then

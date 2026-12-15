@@ -25,6 +25,13 @@ const load = file => { try { return JSON.parse(read(file)); } catch (_) { return
 // sync.sh writes one file per gate the config sets explicitly; absent means unset.
 const gateValue = name => read(path.join(os.homedir(), '.craftkit-state', 'gate-' + name)).trim();
 
+const RULE_SUMMARIES = new Map([
+  ['flag-safety.md', 'Flag safety: OFF preserves prior behavior across shared code, state, APIs, and tracking. Default to OFF; gate at the boundary. For changes to a flag branch, read the full rule, add its flag: marker, verify both states and report the OFF check.'],
+  ['grounding.md', 'Grounding: verify claims that drive edits or findings against current evidence. Label verified, baseline-context, and unverified claims; unverified claims cannot justify edits or blocking findings. Read the full rule for cold reviews, evidence handoffs, and staleness.'],
+  ['karpathy-guidelines.md', 'Coding: surface material assumptions, read callers and reuse existing code, make the smallest complete change, and verify the project gates. Read the full rule before nontrivial edits for its test, comment, and checkpoint guidance.'],
+  ['fe-rules.md', 'Frontend Layer constraints: read the full rule before modifying or reviewing React web or React Native code. Follow the project architecture, existing contracts, TypeScript and UI conventions, and tracking rules.']
+]);
+
 function rules(cwd) {
   const dir = path.join(os.homedir(), '.craftkit', 'codex', 'rules');
   const keys = detectPlatform(cwd).keys;
@@ -36,6 +43,8 @@ function rules(cwd) {
     const scope = field(body, 'platform');
     if (scope && !scope.split(',').map(s => s.trim()).some(s => keys.includes(s))) return '';
     const codex = body.match(/<!-- BEGIN CRAFTKIT-CODEX -->\s*([\s\S]*?)\s*<!-- END CRAFTKIT-CODEX -->/);
+    const summary = RULE_SUMMARIES.get(name);
+    if (body && summary) return summary + '\nFull rule: ' + path.join(dir, name);
     return codex ? codex[1] : strip(body).trim();
   }).filter(Boolean).join('\n\n---\n\n');
 }
@@ -54,16 +63,21 @@ function requestedSkill(prompt) {
 }
 
 function rtkRead(p, cwd) {
-  const command = p.tool_input && p.tool_input.command;
-  if (p.tool_name !== 'Bash' || typeof command !== 'string' ||
+  if (!['Bash', 'exec_command'].includes(p.tool_name)) return {};
+  const toolInput = p.tool_input || {};
+  const key = p.tool_name === 'exec_command' && typeof toolInput.cmd === 'string' ? 'cmd' : 'command';
+  const command = toolInput[key];
+  if (typeof command !== 'string' ||
       !/^\s*(?:git\s+(?:status|diff|log)\b|(?:rg|grep|ls)\b)/.test(command) ||
       /[;&|<>`$()\n\r\\]/.test(command) ||
       /(?:^|\s)--(?:output|pre|hostname-bin|ext-diff|textconv)(?:[=\s]|$)/.test(command.replace(/['"]/g, ''))) return {};
   const dir = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
   const binary = read(path.join(dir, 'hooks', 'rtk-path')).trim() || 'rtk';
   try {
+    // RTK's Codex hook reads the Bash/command envelope.
+    const payload = { ...p, tool_name: 'Bash', tool_input: { ...toolInput, command } };
     const response = JSON.parse(execFileSync(binary, ['hook', 'codex'], {
-      cwd, input: JSON.stringify(p), encoding: 'utf8', timeout: 2000, stdio: ['pipe', 'pipe', 'ignore']
+      cwd, input: JSON.stringify(payload), encoding: 'utf8', timeout: 2000, stdio: ['pipe', 'pipe', 'ignore']
     }));
     const hook = response.hookSpecificOutput;
     if (hook && hook.hookEventName === 'PreToolUse' && hook.permissionDecision === 'allow' &&
@@ -72,7 +86,7 @@ function rtkRead(p, cwd) {
       // Keep reads visible to normal Codex approval checks; never rewrite mutation commands.
       const prefix = binary === 'rtk' ? binary : "'" + binary.replace(/'/g, "'\\''") + "'";
       return { hookSpecificOutput: { ...hook, updatedInput: {
-        ...p.tool_input, command: prefix + hook.updatedInput.command.slice(3)
+        ...toolInput, [key]: prefix + hook.updatedInput.command.slice(3)
       } } };
     }
   } catch (_) { /* missing or incompatible RTK leaves the original command intact */ }
@@ -195,7 +209,7 @@ function runVerification() {
   });
 }
 
-// Director mode port of hooks/gate-delegate.js, opt-in (CRAFTKIT_DELEGATE=on). Codex
+// Director mode port of hooks/gate-delegate.js, opt-in (gates.codex_director=on). Codex
 // 0.160.0 rejects permissionDecision "ask" as unsupported, so this can only deny, and no
 // hook payload field tells `codex exec` from an interactive session (permission_mode only
 // mirrors the approval policy), so a default-on deny could stall automation.
@@ -295,9 +309,8 @@ function agentContract(p) {
 }
 
 function delegate(p, file, cwd) {
-  // flag: gates.director. off or unset: no delegate gate, unless unset with CRAFTKIT_DELEGATE=on. remove: never, it is a user choice.
-  const director = gateValue('director');
-  if ((director ? director !== 'on' : process.env.CRAFTKIT_DELEGATE !== 'on') || p.agent_id || !p.turn_id) return null;
+  // flag: gates.codex_director. off or unset: direct edits follow the normal tool permissions. remove: never, it is a user choice.
+  if (gateValue('codex_director') !== 'on' || p.agent_id || !p.turn_id) return null;
   const ti = p.tool_input || {};
   const text = String(ti.command || ti.cmd || '');
   const log = file + '.delegate';
@@ -328,7 +341,7 @@ function delegate(p, file, cwd) {
     'This is source file ' + files.size + ' edited this turn (' + mine[0] + '). Director mode wants work ' +
     'touching 3+ files delegated: spawn_agent with a contract that includes the verify command, then wait_agent and ' +
     'integrate its result. Re-plan the work as a delegation instead of editing directly. ' +
-    'Set gates.director=off in ~/.craftkit-state/config, or unset CRAFTKIT_DELEGATE when it is not set there, to disable this gate.' } };
+    'Set gates.codex_director=off in ~/.craftkit-state/config and run sync.sh to disable this gate.' } };
 }
 
 function clear(file) {

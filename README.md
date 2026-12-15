@@ -52,7 +52,8 @@ Run `bash sync.sh --configure` from a Git checkout to select optional extras and
 | `dashboard` | off | Live Claude and Codex agent dashboard |
 | `skill.metrics` | off | Claude Code skill usage log (`CRAFTKIT_SKILL_METRICS=1`) |
 | `gates.routing` | on | Skill routing and announcement gates |
-| `gates.director` | Claude on, Codex off | Delegate larger source edits |
+| `gates.director` | on | Claude file-count delegation gate |
+| `gates.codex_director` | off | Codex file-count delegation gate |
 | `gates.verify` | on | Require verification before completion |
 
 For environment overrides, ownership and removal behavior, see the [configuration reference](docs/guide.md#configuration-extras-and-gate-groups).

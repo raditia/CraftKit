@@ -47,7 +47,7 @@ fi
 # User choices live in one key=value file beside the state files, because the post-merge
 # hook syncs without the caller's environment and an opt-in a git pull silently undid
 # would not be one. Precedence: env var > config file > built-in default. An empty default
-# means unset, which keeps each tool's own default (gates.director: Claude on, Codex off).
+# means unset, which keeps the gate's runtime default.
 # Resolved after the downgrade guard, so a refused sync never flips anything.
 CRAFTKIT_CONFIG="$STATE_DIR/config"
 _CK_KEYS=(
@@ -56,7 +56,8 @@ _CK_KEYS=(
     "dashboard%off%agent dashboard, logs tool calls to ~/.craftkit/agent-tree"
     "skill.metrics%off%skill usage metrics, Claude Code only: logs skill names to ~/.craftkit/skill-usage.jsonl"
     "gates.routing%%routing gates: skill-first and announce hooks, routing rule prose"
-    "gates.director%%director gate: delegate 3+ file edits (unset: Claude on, Codex off)"
+    "gates.director%%Claude Director gate: delegate 3+ file edits (unset: on)"
+    "gates.codex_director%%Codex Director gate: delegate 3+ file edits (unset: off)"
     "gates.verify%%verify gate: Stop hook blocks a turn that edited without verifying"
 )
 
@@ -100,7 +101,7 @@ _ck_save_state() {
     local k var
     # Hooks read gate choices at runtime from one file per gate, present only when the
     # gate is set explicitly, so an absent file is unset and each tool keeps its default.
-    for k in routing director verify; do
+    for k in routing director codex_director verify; do
         var="$(_ck_var "gates.$k")"
         if [[ -n "${!var}" ]]; then
             [[ "$(cat "$STATE_DIR/gate-$k" 2>/dev/null)" == "${!var}" ]] || echo "${!var}" > "$STATE_DIR/gate-$k"

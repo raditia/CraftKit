@@ -21,9 +21,10 @@ skill matches, state that briefly and proceed directly. User instructions take p
 Use `rtk` for supported shell commands and run project verification from the project root.
 
 <!-- BEGIN CRAFTKIT-GATE-ROUTING -->
-Build, review, and ship use `parallel-build`, `parallel-review`, and `parallel-ship` when native
-spawning is available; otherwise use `build`, `review`, and `ship`. Broken behavior uses `fix`;
-planning uses `define`; test authoring uses the platform's test skill; PR descriptions use
+Use `build`, `review`, and `ship` by default.
+Use `parallel-build`, `parallel-review`, and `parallel-ship` on explicit request with native spawning.
+Broken behavior uses `fix`; planning uses `define`; test authoring uses the platform's test skill;
+PR descriptions use
 `pr-message`; PR CI/comments use `pr-followup`. Use project architecture and verification.
 Node/tooling repositories do not inherit React/EVPMR from `package.json`.
 <!-- END CRAFTKIT-GATE-ROUTING -->
@@ -33,14 +34,11 @@ profile, or read its TOML and pass `developer_instructions` with the task in iso
 Cold specialists follow their brief directly without routing skills or spawning more agents.
 Pass applicable `AGENTS.md` conventions, collect every result, and report failed workers as
 coverage gaps. Do not treat a running command's session ID as successful verification.
-Use the smallest unit that fits: coupled work and integration stay in the main task; bounded
-investigation, review, or testing goes to a read-only subagent; parallel edits use separate
-worktrees. Give each delegated unit a goal, output, and verify command, then review its result
+Keep coupled work and integration in the main task. When delegating, use read-only agents
+for investigation, review, or testing and separate worktrees for parallel edits.
+Give each delegated unit a goal, output, and verify command, then review its result
 before integrating; the human decides anything hard to reverse.
 
-<!-- BEGIN CRAFTKIT-GATE-DIRECTOR -->
-Keep quick, coupled work (up to two files, about 2 minutes) direct; delegate when useful.
-<!-- END CRAFTKIT-GATE-DIRECTOR -->
 Steer via `send_message`/`followup_task` and `interrupt_agent`, or `send_input`/`close_agent`
 when available. Collect results with `wait_agent` before replying. Reuse verification for
 an unchanged tree; report "not verified" if it is missing or failing.

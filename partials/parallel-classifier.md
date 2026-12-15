@@ -35,6 +35,31 @@ twin and report any omitted review axis.
 Start tests alongside reviewers: Claude uses Bash with `run_in_background: true` in that same message; Codex uses `exec_command` and
 collects an ongoing process with `write_stdin`. A session ID is pending work, not a pass.
 
+On Codex, prefer completion notifications. When a tool needs a wait, collect the outstanding
+results together and use a blocking wait up to 60 seconds where supported. Read the result once
+on completion; fetch a failed command's relevant log excerpt when the exit result is insufficient.
+
+Before launching another Codex review or check, look at completed evidence already in the
+conversation. Reuse it only for the same clean revision, review axis or check scope, and
+relevant environment. Identify reused results in the report. Rerun affected work after a change
+or when evidence is missing or stale. Run fresh checks when the user, project, or publication
+workflow requires them, including PR preflight.
+
+### Scoped reviewer packets (Codex pilot)
+
+Use this mode when the user explicitly requests scoped reviewer packets on Codex. Otherwise use
+the workflow's full-file packet. Keep the same specialist selection, project checks and verdict rules.
+
+Give each specialist their review question, relevant diff hunks and the enclosing functions or
+components, with paths and line ranges. Include the contracts and callers needed to judge the change,
+the relevant acceptance criteria and project conventions, and completed checks for the reviewed
+revision. Give broad reviewers the complete change map. Include a full file when the question
+depends on whole-file behavior or the excerpts would hide interactions.
+
+For missing evidence, ask the specialist to name the exact path or symbol and the decision it
+blocks. Supply those lines from the reviewed snapshot in one follow-up. If material context is
+still missing, send the full-file packet for that review or report the affected axis as INCOMPLETE.
+
 ### Step 1: Read the diff and actual changed files
 
 Use the complete file set and diffs collected by `Change scope`, including unstaged and

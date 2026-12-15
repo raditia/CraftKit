@@ -22,11 +22,11 @@ _rebuild_codex_agents_md() {
 # CraftKit for Codex
 
 Use the installed CraftKit skills when their descriptions match the task. Invoke one explicitly with `$skill-name` when useful. Build, review, and ship workflows are skills too. Read only relevant skills.
-Use native Codex subagents for parallel workflows. CraftKit agent profiles are installed in the Codex agents directory. If the spawn tool cannot select a custom profile, read its TOML and pass its developer_instructions explicitly with an isolated context. Respect available concurrency and collect every result. Use the sequential twin only when spawning is unavailable: `parallel-build` to `build`, `parallel-review` to `review`, or `parallel-ship` to `ship`.
+Use native Codex subagents for parallel workflows. CraftKit agent profiles are installed in the Codex agents directory. If the spawn tool cannot select a custom profile, read its TOML and pass its developer_instructions explicitly with an isolated context. Respect available concurrency and collect every result. If a requested parallel workflow cannot spawn, use its sequential twin: `parallel-build` to `build`, `parallel-review` to `review`, or `parallel-ship` to `ship`.
 Use pr-message for PR evidence and preflight, and pr-followup for authorized CI/comment handling. Team-specific workflows and context choices belong in the team's own repository or project instructions.
 EOF
         # flag: gates.verify. off: the guide stops naming a Stop-hook check that no longer runs. remove: never, it is a user choice.
-        echo "The Codex SessionStart hook loads the full applicable rule bodies. Follow those instructions and the activated skill or command body.$([[ "${CK_gates_verify:-}" == off ]] || echo " The Stop hook checks project verification after edits.")"
+        echo "The Codex SessionStart hook loads concise rules and points to details. Follow the startup rules and the activated skill or command body.$([[ "${CK_gates_verify:-}" == off ]] || echo " The Stop hook checks project verification after edits.")"
         cat <<'EOF'
 
 Working agreements:
