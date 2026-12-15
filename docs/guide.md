@@ -260,9 +260,9 @@ Cost, measured on a 20,000-event log: the logger and status line each finish in 
 
 ---
 
-### Dynamic workflows (default)
+### Dynamic workflows (on request)
 
-Codex defaults to `build`, `review`, and `ship`. Request a parallel variant explicitly to fan out.
+Claude Code and Codex both default to `build`, `review`, and `ship`. Request a parallel variant explicitly to fan out.
 
 The parallel variants use **dynamic parallel execution**: a classifier detects the platform (RN/web, Android, iOS), reads your actual diff, selects only the agents that matter, and runs them concurrently. Test-only diffs skip deep review entirely. Every command below works on all three platforms; only the gates and the agent set change.
 

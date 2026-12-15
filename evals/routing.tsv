@@ -74,13 +74,13 @@ Scaffold a new iOS screen with Contract ViewController View ViewModel and Factor
 Create the boilerplate for a new iOS feature screen named SeatPicker	ios-scaffold
 Write Quick and Nimble tests for this iOS ViewModel	ios-test
 Add unit tests for my Swift ViewModel using the Dependency struct mocks	ios-test
-Build a new hotel wishlist feature	parallel-build
-Implement a new payment methods screen	parallel-build
-I want to create a trip itinerary feature	parallel-build
-Help me review the changes on this branch	parallel-review
-Can you check my changes? Something looks off in the diff	parallel-review
-Get this ready to merge	parallel-ship
-Ship this, can I merge it?	parallel-ship
+Build a new hotel wishlist feature	build
+Implement a new payment methods screen	build
+Build the trip itinerary feature with parallel validation agents	parallel-build
+Help me review the changes on this branch	review
+Can you check my changes? Something looks off in the diff	review
+Get this ready to merge	ship
+Ship this, can I merge it?	ship
 Break this spec into ordered verifiable tasks	plan
 Turn the approved spec into a task plan with acceptance checks	plan
 Scan the whole repo for over-engineering and bloat	ponytail-audit
@@ -115,3 +115,8 @@ What does the acronym CRUD stand for?	none
 Tell me a short joke about programmers	none
 Do the simple sequential pre-merge gate, I already know tests pass	ship
 Run the lightweight ship check on this branch	ship
+Fan out parallel agents to implement this new loyalty screen	parallel-build
+Run a parallel multi-agent review of this branch	parallel-review
+Fan out reviewer agents over my diff before I ask for feedback	parallel-review
+Do a parallel pre-merge check with all the agents	parallel-ship
+Run parallel-ship on this branch before I merge	parallel-ship

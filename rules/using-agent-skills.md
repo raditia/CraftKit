@@ -105,31 +105,33 @@ Announce the matched skill before invoking it (see core behavior #11). If genuin
 
 ### Orchestrator commands (multi-skill workflows, use these first)
 
-Match natural language to the right command. **Dynamic parallel is the default where you can spawn subagents.** If you can't, swap in the sequential twin per the no-spawn table below and carry on. Static sequential is also available by explicit slash command for a lightweight run.
+Match natural language to the right command. **Sequential is the default:** `/build`, `/review`, `/ship` run one pass in the main session, without fanning out agents that each re-read the change. Run a `parallel-*` command only on explicit request (see **Parallel by request** below).
 
 | User says | Run | Mode |
 |-----------|-----|------|
 | "plan this feature", "define feature X", "spec and plan X", "let's plan before building", "help me scope this out": **planning intent before build; ask/scope/approach not yet clear** | `/define` | sequential (checkpoint-gated) |
-| "build feature X", "create a new screen", "implement X", "I want to create X": **object must be a feature/screen/module, not a test** | `/parallel-build` | dynamic |
+| "build feature X", "create a new screen", "implement X", "I want to create X": **object must be a feature/screen/module, not a test** | `/build` | sequential |
 | "scaffold a module", "scaffold X", "scaffold only": **scaffold intent without full build** | `/build` | sequential |
-| "help me review", "review the changes", "code review", "LGTM check", "can you check my changes?": **feedback intent, no merge signal** | `/parallel-review` | dynamic |
-| "get this ready to merge", "ship this", "prepare for PR", "is this ready?", "can I merge this?": **merge intent present** | `/parallel-ship` | dynamic |
-| "something is broken", "fix this bug", "this crashes", "why is X not working", "coverage is failing in CI": **clear breakage signal**; vague complaints without error/crash/fail → `/parallel-review` instead | `/fix` | sequential (linear by nature) |
+| "help me review", "review the changes", "code review", "LGTM check", "can you check my changes?": **feedback intent, no merge signal** | `/review` | sequential |
+| "get this ready to merge", "ship this", "prepare for PR", "is this ready?", "can I merge this?": **merge intent present** | `/ship` | sequential |
+| "something is broken", "fix this bug", "this crashes", "why is X not working", "coverage is failing in CI": **clear breakage signal**; vague complaints without error/crash/fail → `/review` instead | `/fix` | sequential (linear by nature) |
 | Any test work: "write tests", "add tests", "update tests", "fix tests", "test this", "do tests need updating", "any tests to update", "coverage is low", "improve coverage", "I need tests for X", "create a test for X", "create tests for X", "should I update tests", "are there tests to update": **test authoring/updating, not broken coverage**. When in doubt about test intent → default here | platform's test skill: `/fe-test` (RN/web) · `/android-test` · `/ios-test` | n/a |
 | "generate PR message", "write PR description", "draft a PR", "what should my PR say", "PR message for this branch" | `/pr-message` | n/a |
 | "follow this PR", "address PR comments", "check PR CI", "monitor PR feedback" | `/pr-followup` | coordinator |
 
 **Tiebreakers:**
-- Vague complaint ("this looks wrong", "something seems off") with no error/crash/fail signal → `/parallel-review`
-- "scaffold" verb alone → `/build` not `/parallel-build`
-- "plan"/"spec"/"define"/"scope" intent (before code exists) → `/define`; "build"/"implement" intent → `/parallel-build`. Planning verb wins only when no build-now signal.
-- Merge intent ("ready to merge", "can I merge", "ship") → `/parallel-ship` over `/parallel-review`
+- Vague complaint ("this looks wrong", "something seems off") with no error/crash/fail signal → `/review`
+- "scaffold" verb alone → `/build`
+- "plan"/"spec"/"define"/"scope" intent (before code exists) → `/define`; "build"/"implement" intent → `/build`. Planning verb wins only when no build-now signal.
+- Merge intent ("ready to merge", "can I merge", "ship") → `/ship` over `/review`
 - Coverage mentioned + failing/CI context → `/fix`; coverage mentioned + authoring/update context → the platform's test skill
 - Any ambiguous test query ("any tests?", "tests needed?", "should tests change?") → the platform's test skill
 - **Test-case documents vs test code.** Title/steps/expected, QA test cases, test scenarios, Excel/Lark test sheets → `/test-cases`. Writing or fixing test code → the platform's test skill.
 - **Test intent resolves platform first.** `/fe-test` is RN/web only (jest, 93% bar, EVPMR paths): on `*.kt`/`*.java` run `/android-test`, on `*.swift`/`*.m` run `/ios-test`. Detect from the changed files, or from the project root when nothing is changed yet. Announcing `/fe-test` on a native repo is a routing error, not a near-miss.
 - "grill"/"stress-test"/"poke holes"/"challenge" an **existing** plan or decision → `/grill` (interactive rounds); no plan exists yet → `/interview`; "roast this plan doc" single-pass → `plan-roaster` agent
-- "score this run"/"how correct was that"/"what is our success rate"/"eval this" → `/eval`. It scores a *finished* deliverable, so it never substitutes for a review: "is this good?" before merge is `/parallel-review`, and `/eval` is the number after the run.
+- "score this run"/"how correct was that"/"what is our success rate"/"eval this" → `/eval`. It scores a *finished* deliverable, so it never substitutes for a review: "is this good?" before merge is `/review`, and `/eval` is the number after the run.
+
+**Parallel by request.** Run `/parallel-build`, `/parallel-review` or `/parallel-ship` only when the user names one, or asks to fan out, run agents in parallel, or get a multi-agent or deep review. They cost several agent contexts per run, each carrying the full changed files, so a high-stakes or large diff is a reason to offer one in a line, never to route there unasked.
 
 **No-spawn contexts take the sequential twin, silently.** A `parallel-*` command's whole job is spawning agents, so a context that cannot spawn them cannot run one. You are in such a context when you are yourself a subagent (subagents get no Agent tool) or when a session instruction disables agent spawning. Substitute and proceed:
 
@@ -142,15 +144,7 @@ Match natural language to the right command. **Dynamic parallel is the default w
 
 Announce the command you actually ran (`Running /build …`), not the one you couldn't. State the substitution **once** if it changes what the user gets: a skipped validation axis is a coverage gap and belongs in the output per Step 5. Re-explaining the constraint every turn is noise the user pays for; the routing table already sanctions the swap, so there is no conflict left to surface. This is not the `[WARNING] agent skipped` case, which is an agent that was spawned and died.
 
-**Sequential fallback by choice:** same three commands, when spawning is available but not worth it:
-
-| Explicit command | When to prefer |
-|-----------------|----------------|
-| `/review` | Quick sanity check, small diff, no need for parallel agents |
-| `/ship` | Simple pre-merge gate, already know tests pass |
-| `/build` | Scaffold-only or parallel validation overhead not worth it |
-
-**Experimental escalation:** explicit invocation only, never auto-routed ("build feature X" still → `/parallel-build`):
+**Experimental escalation:** explicit invocation only, never auto-routed ("build feature X" still → `/build`):
 
 | Explicit command | When to prefer |
 |-----------------|----------------|
@@ -190,7 +184,7 @@ Planning & docs (general, opt-in, never auto-run; write the feature's intent fil
   ├── Stress-test an EXISTING plan/decision, interactive? → /grill  (frontier rounds; cold single-pass doc roast → plan-roaster agent)
   └── Document a feature for engineers + stakeholders? → /docs  (dual-audience, clarity pass)
   Chain them: /define runs interview → spec → test-cases → plan checkpoint-gated (one invoke). adr + docs offered as tail of /parallel-ship.
-  Full arc: /define (interview→spec→test-cases→plan) → /parallel-build → /parallel-ship (→ offers /adr + /docs)
+  Full arc: /define (interview→spec→test-cases→plan) → /build → /ship (/parallel-ship also offers /adr + /docs)
 
 General utilities (any platform)
   ├── Research a question against primary sources? ──→ /research  (background agent, cited note in repo)
@@ -384,7 +378,7 @@ Supersedes rule 12's "Main task" row: the main session thinks, routes, delegates
 
 | Main works directly | Background agent (Agent tool, `run_in_background: true`) |
 |---|---|
-| Answers, lookups, an edit touching up to two files, or anything expected to finish in about 2 minutes | Long-running work (builds, test suites, research), 3+ files, independent pieces worth running in parallel, every orchestrator command, or the user said they want to keep working |
+| Answers, lookups, an edit touching up to two files, or anything expected to finish in about 2 minutes | Long-running work (builds, test suites, research), 3+ files, independent pieces worth running in parallel, every `parallel-*` command, or the user said they want to keep working |
 
 State the call in one line ("doing this directly: 2 files" / "delegating: full test suite, ~5 min"). The user's explicit "do it here" or "in background" overrides. After spawning, end the turn with a one-line status so the user can keep talking.
 

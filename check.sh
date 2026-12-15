@@ -2952,6 +2952,26 @@ Keep quick, coupled work (up to two files, about 2 minutes) direct; delegate whe
 The Codex SessionStart hook loads the full applicable rule bodies.
 The Codex SessionStart hook loads concise rules and points to details.
 Use the sequential twin only when spawning is unavailable:
+Match natural language to the right command.
+| \"build feature X\", \"create a new screen\"
+| \"help me review\", \"review the changes\"
+| \"get this ready to merge\", \"ship this\"
+| \"something is broken\", \"fix this bug\"
+- Vague complaint (\"this looks wrong\"
+- \"plan\"/\"spec\"/\"define\"/\"scope\" intent
+- Merge intent (\"ready to merge\"
+- \"score this run\"/\"how correct was that\"
+**Parallel by request.**
+- \"scaffold\" verb alone
+**Sequential fallback by choice:**
+| Explicit command | When to prefer |
+|-----------------|----------------|
+| \`/review\` | Quick sanity check
+| \`/ship\` | Simple pre-merge gate
+| \`/build\` | Scaffold-only or parallel
+**Experimental escalation:** explicit invocation only
+Full arc: /define
+| Answers, lookups, an edit touching up to two files
 If a requested parallel workflow cannot spawn, use its sequential twin:
 Use \`build\`, \`review\`, and \`ship\` by default.
 Use \`parallel-build\`, \`parallel-review\`, and \`parallel-ship\` on explicit request with native spawning.

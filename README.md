@@ -104,7 +104,9 @@ See [installation details and collision handling](docs/guide.md#where-files-land
 
 The routing hook uses the nearest project markers to detect RN/web, Android, iOS or Node/tooling. [Routing diagram](docs/diagrams/platform-routing.svg)
 
-### Dynamic workflows (default)
+### Dynamic workflows (on request)
+
+`build`, `review` and `ship` are the default on Claude Code and Codex. Ask for `parallel-build`, `parallel-review` or `parallel-ship` to fan out.
 
 ![Fast checks pass before read-only specialists review alongside test authoring; the main agent combines findings, fixes errors and runs tests before reporting.](docs/diagrams/parallel-build.svg)
 

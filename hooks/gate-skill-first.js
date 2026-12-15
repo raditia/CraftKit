@@ -16,7 +16,7 @@ const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|kt|java|swift|m|mm)$/i;
 function hint(file) {
   if (/\.(kt|java)$/i.test(file)) return '/android-scaffold · /android-test · /android-review';
   if (/\.(swift|m|mm)$/i.test(file)) return '/ios-scaffold · /ios-test · /ios-review';
-  return '/parallel-build (feature) · /fix (bug) · /fe-test (tests) · /fe-scaffold (new module)';
+  return '/build (feature) · /fix (bug) · /fe-test (tests) · /fe-scaffold (new module)';
 }
 
 const pass = () => process.stdout.write('{}');
