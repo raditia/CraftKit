@@ -320,10 +320,16 @@ craftkit_strip_frontmatter() {
 # On, only the CRAFTKIT-GATE-* marker lines go, so output matches a tree without them. The
 # CRAFTKIT-DIRECTOR block keeps its markers either way: Cursor and Gemini strip it themselves.
 # A dropped block that opened after a blank line takes one following blank line with it.
+# CRAFTKIT-TOOL-<CLAUDE|CODEX> blocks are runtime-specific prose in shared commands and
+# partials: kept only for the adapter that runs it (the caller's dynamic `adapter`), so one
+# tool never pays tokens for the other's instructions. No adapter in scope keeps every block.
 craftkit_strip_gate_blocks() {
-    awk -v r="${CK_gates_routing:-}" -v v="${CK_gates_verify:-}" -v d="${CK_gates_director:-}" '
+    awk -v r="${CK_gates_routing:-}" -v v="${CK_gates_verify:-}" -v d="${CK_gates_director:-}" -v t="${adapter:-}" '
         function off(g) { return (g == "ROUTING" && r == "off") || (g == "VERIFY" && v == "off") || (g == "DIRECTOR" && d == "off") }
         function bad(m) { printf "Error: %s:%d: %s, so gate prose cannot be stripped safely\n", FILENAME, FNR, m > "/dev/stderr"; failed = 1; exit 1 }
+        /^<!-- BEGIN CRAFTKIT-TOOL-(CLAUDE|CODEX) -->$/ { if (tblk != "") bad("BEGIN " $3 " inside " tblk); tblk = $3; if (t != "" && tolower(substr($3, 15)) != t) { tskip = 1; eat = prevblank } next }
+        /^<!-- END CRAFTKIT-TOOL-(CLAUDE|CODEX) -->$/ { if (tblk != $3) bad("END " $3 " without its BEGIN"); tblk = ""; if (tskip) { tskip = 0; pending = eat } next }
+        tskip { next }
         /^<!-- BEGIN CRAFTKIT-GATE-[A-Z]+ -->$/ { if (blk != "") bad("BEGIN " $3 " inside " blk); blk = $3; g = $3; sub(/^CRAFTKIT-GATE-/, "", g); if (off(g)) { skip = 1; eat = prevblank } next }
         /^<!-- END CRAFTKIT-GATE-[A-Z]+ -->$/ { if (blk != $3) bad("END " $3 " without its BEGIN"); blk = ""; if (skip) { skip = 0; pending = eat } next }
         /^<!-- BEGIN CRAFTKIT-DIRECTOR -->$/ && d == "off" { skip = 1; eat = prevblank; next }
@@ -331,7 +337,7 @@ craftkit_strip_gate_blocks() {
         skip { next }
         pending { pending = 0; if ($0 == "") next }
         { print; prevblank = ($0 == "") }
-        END { if (!failed && blk != "") bad("BEGIN " blk " never ends") }
+        END { if (!failed && blk != "") bad("BEGIN " blk " never ends"); if (!failed && tblk != "") bad("BEGIN " tblk " never ends") }
     ' "$1" > "$2" || exit 1
 }
 

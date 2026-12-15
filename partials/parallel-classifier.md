@@ -35,6 +35,7 @@ twin and report any omitted review axis.
 Start tests alongside reviewers: Claude uses Bash with `run_in_background: true` in that same message; Codex uses `exec_command` and
 collects an ongoing process with `write_stdin`. A session ID is pending work, not a pass.
 
+<!-- BEGIN CRAFTKIT-TOOL-CODEX -->
 On Codex, prefer completion notifications. When a tool needs a wait, collect the outstanding
 results together and use a blocking wait up to 60 seconds where supported. Read the result once
 on completion; fetch a failed command's relevant log excerpt when the exit result is insufficient.
@@ -59,6 +60,7 @@ depends on whole-file behavior or the excerpts would hide interactions.
 For missing evidence, ask the specialist to name the exact path or symbol and the decision it
 blocks. Supply those lines from the reviewed snapshot in one follow-up. If material context is
 still missing, send the full-file packet for that review or report the affected axis as INCOMPLETE.
+<!-- END CRAFTKIT-TOOL-CODEX -->
 
 ### Step 1: Read the diff and actual changed files
 

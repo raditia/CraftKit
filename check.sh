@@ -3443,6 +3443,31 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# 42e2. CRAFTKIT-TOOL-<CLAUDE|CODEX> prose reaches only its own runtime. Claude and Codex
+#       share commands and partials, so a block that leaks costs the other tool tokens on
+#       every invocation; a block the owner loses is a silent instruction drop.
+# ---------------------------------------------------------------------------
+check "CRAFTKIT-TOOL blocks render only for their own adapter"
+_tb_out="$(_tbx="$(mktemp -d)"
+sed -n '/^craftkit_strip_gate_blocks() {/,/^}/p' "$REPO_DIR/sync.sh" > "$_tbx/strip.sh"
+printf 'a\n<!-- BEGIN CRAFTKIT-TOOL-CODEX -->\ncodex-only\n<!-- END CRAFTKIT-TOOL-CODEX -->\n<!-- BEGIN CRAFTKIT-TOOL-CLAUDE -->\nclaude-only\n<!-- END CRAFTKIT-TOOL-CLAUDE -->\nb\n' > "$_tbx/in.md"
+_tb() { bash -c ". '$_tbx/strip.sh'; adapter='$1' craftkit_strip_gate_blocks '$_tbx/in.md' /dev/stdout" | tr '\n' ' '; }
+[[ "$(_tb claude)" == "a claude-only b " ]] || echo "claude render: $(_tb claude)"
+[[ "$(_tb codex)" == "a codex-only b " ]] || echo "codex render: $(_tb codex)"
+[[ "$(_tb gemini)" == "a b " ]] || echo "gemini render: $(_tb gemini)"
+[[ "$(_tb '')" == "a codex-only claude-only b " ]] || echo "adapter-less render: $(_tb '')"
+printf 'a\n<!-- BEGIN CRAFTKIT-TOOL-CODEX -->\nb\n' > "$_tbx/open.md"
+bash -c ". '$_tbx/strip.sh'; adapter=claude craftkit_strip_gate_blocks '$_tbx/open.md' '$_tbx/out.md'" >/dev/null 2>&1 \
+    && echo "the strip accepted an unterminated CRAFTKIT-TOOL-CODEX block"
+rm -rf "$_tbx")"
+if [[ -n "$_tb_out" ]]; then
+    fail "CRAFTKIT-TOOL split broken:"
+    echo "$_tb_out" | sed 's/^/      /'
+else
+    pass
+fi
+
+# ---------------------------------------------------------------------------
 # 42f. File-mode probes try GNU stat first. On Linux `stat -f` is filesystem status: it
 #      prints filesystem info and exits 1, so a BSD-first `stat -f %Lp F || stat -c %a F`
 #      captures that text plus the mode and never equals it. v1.59.0 shipped one and only

@@ -104,7 +104,10 @@ Launch selected agents using **Runtime execution** above. Each specialist is iso
 
 **Write tests while they run.** The agents are read-only and the implementation is already type-clean, so the main thread starts Phase 6 authoring right after spawning, instead of idling until they return. Author the test files only; the test run waits for synthesis, because an `[ERROR]` fix can change the code under test. A fix that does touch tested behavior costs a few test edits, which is less than a full agent round of idle time.
 
-Use **Scoped reviewer packets (Codex pilot)** when requested. By default every agent gets
+<!-- BEGIN CRAFTKIT-TOOL-CODEX -->
+Use **Scoped reviewer packets (Codex pilot)** when requested.
+<!-- END CRAFTKIT-TOOL-CODEX -->
+By default every agent gets
 the same packet with full file contents. Include the spec for conformance review and omit the task
 plan and decisions.
 

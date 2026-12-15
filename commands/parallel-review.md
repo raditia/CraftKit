@@ -31,7 +31,9 @@ Load context for the detected platform:
 
 ## Phase 1: Fast gates (all in parallel)
 
+<!-- BEGIN CRAFTKIT-TOOL-CODEX -->
 On Codex, apply the runtime evidence reuse rule before launching checks or reviewers.
+<!-- END CRAFTKIT-TOOL-CODEX -->
 
 Type/build and lint finish in seconds and run first, as parallel Bash calls; a failure there stops the run before any agent tokens are spent. The test run is the slow gate and the agents do not depend on it, so it launches in the **same message** as the Phase 2 agents, and wall-clock becomes the slower of the two instead of their sum. The price: a branch whose tests fail has still paid for its review, whose findings are reported alongside the failure.
 
@@ -66,7 +68,10 @@ Use **Runtime execution** above to reuse eligible Codex evidence and launch the 
 
 **Do not wait by polling.** Never `grep`/`sleep`-loop over task output files (`tasks/*.output`) to detect completion. Use native completion notifications or the host wait tool to collect each agent and the background test result. Spin-loops keep running for minutes after the agents already finished (observed: agents done in <2 min, poll loop burned 12 min more). On wake, read the returned results and go straight to Phase 3.
 
-Use **Scoped reviewer packets (Codex pilot)** when requested. By default every agent gets
+<!-- BEGIN CRAFTKIT-TOOL-CODEX -->
+Use **Scoped reviewer packets (Codex pilot)** when requested.
+<!-- END CRAFTKIT-TOOL-CODEX -->
+By default every agent gets
 the same packet with full file contents and the diff.
 
 ```
