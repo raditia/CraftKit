@@ -25,5 +25,9 @@ to discover it. When a base resolves, collect `rtk git diff <base>...HEAD --name
 
 Union and deduplicate those file sets before choosing agents or tests. Read relevant untracked
 source and test files; the diff does not contain their contents. Exclude credentials, generated
-output, and unrelated files, naming any relevant omission. Derive context once into the turn;
-write no context cache and perform no freshness check.
+output, and unrelated files, naming any relevant omission. Derive context once into the turn.
+Write no context cache.
+<!-- BEGIN CRAFTKIT-TOOL-CODEX -->
+On Codex, reuse collected diff hunks and source excerpts within the turn while the revision and
+working tree stay the same. Refresh only affected paths after edits.
+<!-- END CRAFTKIT-TOOL-CODEX -->

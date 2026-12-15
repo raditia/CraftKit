@@ -80,6 +80,20 @@ class CodexGatewayTests(unittest.TestCase):
         self.assertEqual(payload['permission_mode'], 'default')
         self.assertEqual(payload['tool_input'], tool_input)
 
+    def test_rtk_rewrites_exec_command_in_its_original_field(self):
+        self.fake_rtk(json.dumps({'hookSpecificOutput': {
+            'hookEventName': 'PreToolUse', 'permissionDecision': 'allow',
+            'updatedInput': {'command': 'rtk git log --oneline'}}}))
+        for key in ('cmd', 'command'):
+            with self.subTest(key=key):
+                tool_input = {key: 'git log --oneline', 'workdir': str(self.repo), 'max_output_tokens': 400}
+                result = self.hook('PreToolUse', tool_name='exec_command', tool_input=tool_input)
+                self.assertEqual(result['hookSpecificOutput']['updatedInput'],
+                                 dict(tool_input, **{key: 'rtk git log --oneline'}))
+                payload = json.loads((self.root / 'rtk-input').read_text())
+                self.assertEqual(payload['tool_name'], 'Bash')
+                self.assertEqual(payload['tool_input']['command'], tool_input[key])
+
     def test_rtk_failures_leave_the_command_unchanged(self):
         for response, status in [('', 0), ('not json', 0), ('{}', 0), ('{}', 1),
                                  (json.dumps({'hookSpecificOutput': {'updatedInput': {'command': 'echo changed'}}}), 0)]:
@@ -140,12 +154,17 @@ class CodexGatewayTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(self.hook('PreToolUse', tool_name='Bash', permission_mode='default',
                                           tool_input={'command': command}), {})
+                self.assertEqual(self.hook('PreToolUse', tool_name='exec_command',
+                                           tool_input={'cmd': command}), {})
         self.assertFalse((self.root / 'rtk-input').exists())
 
     def test_rtk_does_not_replace_a_preflight_denial(self):
         self.fake_rtk('unexpected invocation')
         result = self.hook('PreToolUse', tool_name='Bash', permission_mode='default',
                            tool_input={'command': 'gh pr create'})
+        self.assertEqual(result['hookSpecificOutput']['permissionDecision'], 'deny')
+        result = self.hook('PreToolUse', tool_name='exec_command',
+                           tool_input={'cmd': 'gh pr create'})
         self.assertEqual(result['hookSpecificOutput']['permissionDecision'], 'deny')
         self.assertFalse((self.root / 'rtk-input').exists())
 
@@ -325,7 +344,8 @@ class CodexGatewayTests(unittest.TestCase):
         rules.mkdir(parents=True)
         (rules / 'using-agent-skills.md').write_text((REPO / 'rules/using-agent-skills.md').read_text())
         context = self.hook('SessionStart')['hookSpecificOutput']['additionalContext']
-        for phrase in ('two files', 'when available', 'send_message', 'interrupt_agent', 'Reuse verification'):
+        for phrase in ('Keep coupled work and integration in the main task', 'when available',
+                       'send_message', 'interrupt_agent', 'Reuse verification'):
             self.assertIn(phrase, context)
 
     def test_continuation_preserves_baseline(self):
@@ -587,6 +607,8 @@ class CodexGatewayTests(unittest.TestCase):
             line for line in source if not line.startswith(('<!-- BEGIN CRAFTKIT-GATE-', '<!-- END CRAFTKIT-GATE-'))))
         context = self.hook('SessionStart')['hookSpecificOutput']['additionalContext']
         self.assertIn('native Codex agents', context)
+        self.assertIn('Use `build`, `review`, and `ship` by default.', context)
+        self.assertIn('on explicit request with native spawning', context)
         self.assertNotIn('~/.claude.json', context)
         self.assertLess(len(context), 4500)
 
@@ -638,6 +660,7 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         for name in ('CLAUDE.md', 'GEMINI.md', 'cursor/using-agent-skills.mdc'):
             content = (self.home / name).read_text()
             self.assertIn('Use the everyday model by default', content)
+            self.assertNotIn('Use `build`, `review`, and `ship` by default.', content)
             self.assertNotIn('Start all delegated work', content)
             self.assertNotIn('Honor user/profile pins', content)
             self.assertNotIn('MODEL: <reason>', content)
@@ -698,7 +721,7 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.assertEqual(self.hook('PostToolUse', tool_name='spawn_agent', tool_input={}), {})
 
     def test_agent_contract_denial_cannot_disarm_director(self):
-        self.env['CRAFTKIT_DELEGATE'] = 'on'
+        self.gate_file('codex_director', 'on')
         self.patch('a.js')
         self.patch('b.js')
         self.assertEqual(self.agent_spawn(fork_turns='all')['hookSpecificOutput']['permissionDecision'], 'deny')
@@ -718,6 +741,20 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.assertNotIn('Layer constraints', json.dumps(self.hook('SessionStart')))
         (self.repo / 'package.json').write_text('{"dependencies":{"react":"*"}}')
         self.assertIn('Layer constraints', json.dumps(self.hook('SessionStart')))
+
+    def test_startup_summarizes_builtin_rules_and_keeps_custom_rules(self):
+        rules = self.home / '.craftkit/codex/rules'
+        rules.mkdir(parents=True)
+        for rule in (REPO / 'rules').glob('*.md'):
+            (rules / rule.name).write_text(rule.read_text())
+        (rules / 'team.md').write_text('Keep the team-specific rule.')
+        context = self.hook('SessionStart')['hookSpecificOutput']['additionalContext']
+        self.assertIn('OFF preserves prior behavior', context)
+        self.assertIn('verify claims that drive edits or findings', context)
+        self.assertIn(f'Full rule: {rules / "karpathy-guidelines.md"}', context)
+        self.assertIn('Keep the team-specific rule.', context)
+        self.assertNotIn('Before implementing anything non-trivial', context)
+        self.assertLess(len(context.encode()), 6500)
 
     def test_managed_guide_refreshes_without_rule_changes(self):
         rules = self.home / '.craftkit/codex/rules'
@@ -809,31 +846,31 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         # Absolute, because the fixture repo sits under the temp dir the gate ignores as throwaway.
         if body is None:
             body = ''.join('*** Update File: /fixture/' + f + '\n@@\n-old\n+new\n' for f in files)
-        self.env.setdefault('CRAFTKIT_DELEGATE', 'on')
         return self.hook('PreToolUse', tool_name='apply_patch', turn_id=turn, tool_use_id=uuid.uuid4().hex,
                          tool_input={'command': '*** Begin Patch\n' + body + '*** End Patch\n'}, **fields)
 
     def test_delegate_gate_is_opt_in_for_codex(self):
-        self.env['CRAFTKIT_DELEGATE'] = ''
-        self.assertEqual(self.patch('a.js'), {})
-        self.assertEqual(self.patch('b.js'), {})
+        self.assertEqual(self.patch('a.js', 'b.js', 'c.js'), {})
+        self.gate_file('director', 'on')
         self.env['CRAFTKIT_DELEGATE'] = 'on'
+        self.assertEqual(self.patch('a.js', 'b.js', 'c.js'), {})
+        self.gate_file('codex_director', 'on')
         self.env['CRAFTKIT_GATE'] = 'off'
-        self.assertEqual(self.patch('c.js'), {})
+        self.assertEqual(self.patch('a.js', 'b.js', 'c.js'), {})
 
     def gate_file(self, name, value):
         state = self.home / '.craftkit-state'
         state.mkdir(exist_ok=True)
         (state / ('gate-' + name)).write_text(value + '\n')
 
-    def test_director_config_overrides_delegate_env(self):
-        self.env['CRAFTKIT_DELEGATE'] = ''
-        self.gate_file('director', 'on')
+    def test_codex_director_config_controls_delegation(self):
+        self.gate_file('director', 'off')
+        self.gate_file('codex_director', 'on')
         self.patch('a.js')
         self.patch('b.js')
         self.denied(self.patch('c.js'))
         self.env['CRAFTKIT_DELEGATE'] = 'on'
-        self.gate_file('director', 'off')
+        self.gate_file('codex_director', 'off')
         self.assertEqual(self.patch('d.js', turn='t2'), {})
         self.assertEqual(self.patch('e.js', turn='t2'), {})
         self.assertEqual(self.patch('f.js', turn='t2'), {})
@@ -889,17 +926,20 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.assertNotIn('classify this request', context)
 
     def test_delegate_rename_counts_the_destination_once(self):
+        self.gate_file('codex_director', 'on')
         self.assertEqual(self.patch(body='*** Update File: /fixture/a.ts\n*** Move to: /fixture/b.ts\n@@\n-x\n+y\n'), {})
         self.assertEqual(self.patch('b.ts'), {})
         self.assertEqual(self.patch('c.ts'), {})
 
     def test_delegate_denied_edit_does_not_lock_the_first_file(self):
+        self.gate_file('codex_director', 'on')
         self.patch('a.js')
         self.patch('b.js')
         self.denied(self.patch('c.ts'))
         self.assertEqual(self.patch('a.js'), {})
 
     def test_delegate_read_only_spawn_does_not_disarm(self):
+        self.gate_file('codex_director', 'on')
         agents = self.home / '.codex/agents'
         agents.mkdir(parents=True)
         (agents / 'fe-review.toml').write_text('# CraftKit managed agent\nname = "fe-review"\nsandbox_mode = "read-only"\n')
@@ -914,6 +954,7 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.assertEqual(self.patch('c.js'), {})
 
     def test_delegate_record_clears_on_new_prompt(self):
+        self.gate_file('codex_director', 'on')
         self.patch('a.js')
         record = Path(tempfile.gettempdir()) / ('craftkit-codex-' +
                       hashlib.sha256(self.session.encode()).hexdigest()[:24] + '.json.delegate')
@@ -922,12 +963,14 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.assertFalse(record.exists())
 
     def test_delegate_patch_headers_only_parse_in_a_patch(self):
+        self.gate_file('codex_director', 'on')
         self.patch('a.js')
         self.patch('b.js')
         self.assertEqual(self.hook('PreToolUse', tool_name='Bash', turn_id='main-turn', tool_use_id='h',
                                    tool_input={'command': 'cat <<EOF\n*** Update File: /fixture/c.js\nEOF'}), {})
 
     def test_delegate_relative_paths_and_deletes_count(self):
+        self.gate_file('codex_director', 'on')
         self.assertEqual(self.patch(body='*** Add File: src/a.js\n+x\n', cwd='/fixture/repo'), {})
         self.assertEqual(self.patch(body='*** Update File: src/a.js\n@@\n-x\n+y\n', cwd='/fixture/repo'), {})
         self.assertEqual(self.patch(body='*** Add File: src/c.js\n+x\n', cwd='/fixture/repo'), {})
@@ -939,6 +982,7 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.assertIn('spawn_agent', out.get('permissionDecisionReason', ''))
 
     def test_delegate_gate_denies_third_source_file(self):
+        self.gate_file('codex_director', 'on')
         self.assertEqual(self.patch('app.js'), {})
         self.assertEqual(self.patch('app.js'), {})
         self.assertEqual(self.patch('docs/plan.md'), {})
@@ -948,6 +992,7 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.assertEqual(self.patch('src/b.ts', turn='next-turn'), {})
 
     def test_delegate_gate_counts_one_patch_and_shell_writes(self):
+        self.gate_file('codex_director', 'on')
         self.denied(self.patch('a.js', 'b.js', 'c.js'))
         self.assertEqual(self.patch('a.js', turn='t2'), {})
         self.assertEqual(self.patch('b.js', turn='t2'), {})
@@ -957,6 +1002,7 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
                                    tool_input={'command': 'node /fixture/src/b.js > out.log'}), {})
 
     def test_delegate_gate_passes_after_spawn_subagents_and_off(self):
+        self.gate_file('codex_director', 'on')
         self.patch('a.js')
         self.patch('b.js')
         self.hook('PreToolUse', tool_name='spawn_agent', turn_id='main-turn', tool_use_id='sp',
@@ -965,7 +1011,7 @@ install_cursor_rule using-agent-skills rules/using-agent-skills.md
         self.patch('a.js', turn='t2', agent_id='child', agent_type='worker')
         self.patch('b.js', turn='t2', agent_id='child', agent_type='worker')
         self.assertEqual(self.patch('c.js', turn='t2', agent_id='child', agent_type='worker'), {})
-        self.env['CRAFTKIT_DELEGATE'] = 'off'
+        self.gate_file('codex_director', 'off')
         self.assertEqual(self.patch('a.js', turn='t3'), {})
         self.assertEqual(self.patch('b.js', turn='t3'), {})
         self.assertEqual(self.patch('c.js', turn='t3'), {})

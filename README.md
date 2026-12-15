@@ -52,7 +52,8 @@ Run `bash sync.sh --configure` from a Git checkout to select optional extras and
 | `dashboard` | off | Live Claude and Codex agent dashboard |
 | `skill.metrics` | off | Claude Code skill usage log (`CRAFTKIT_SKILL_METRICS=1`) |
 | `gates.routing` | on | Skill routing and announcement gates |
-| `gates.director` | Claude on, Codex off | Delegate larger source edits |
+| `gates.director` | on | Claude file-count delegation gate |
+| `gates.codex_director` | off | Codex file-count delegation gate |
 | `gates.verify` | on | Require verification before completion |
 
 For environment overrides, ownership and removal behavior, see the [configuration reference](docs/guide.md#configuration-extras-and-gate-groups).
@@ -103,7 +104,9 @@ See [installation details and collision handling](docs/guide.md#where-files-land
 
 The routing hook uses the nearest project markers to detect RN/web, Android, iOS or Node/tooling. [Routing diagram](docs/diagrams/platform-routing.svg)
 
-### Dynamic workflows (default)
+### Dynamic workflows (on request)
+
+`build`, `review` and `ship` are the default on Claude Code and Codex. Ask for `parallel-build`, `parallel-review` or `parallel-ship` to fan out.
 
 ![Fast checks pass before read-only specialists review alongside test authoring; the main agent combines findings, fixes errors and runs tests before reporting.](docs/diagrams/parallel-build.svg)
 

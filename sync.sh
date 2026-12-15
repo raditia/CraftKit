@@ -47,7 +47,7 @@ fi
 # User choices live in one key=value file beside the state files, because the post-merge
 # hook syncs without the caller's environment and an opt-in a git pull silently undid
 # would not be one. Precedence: env var > config file > built-in default. An empty default
-# means unset, which keeps each tool's own default (gates.director: Claude on, Codex off).
+# means unset, which keeps the gate's runtime default.
 # Resolved after the downgrade guard, so a refused sync never flips anything.
 CRAFTKIT_CONFIG="$STATE_DIR/config"
 _CK_KEYS=(
@@ -56,7 +56,8 @@ _CK_KEYS=(
     "dashboard%off%agent dashboard, logs tool calls to ~/.craftkit/agent-tree"
     "skill.metrics%off%skill usage metrics, Claude Code only: logs skill names to ~/.craftkit/skill-usage.jsonl"
     "gates.routing%%routing gates: skill-first and announce hooks, routing rule prose"
-    "gates.director%%director gate: delegate 3+ file edits (unset: Claude on, Codex off)"
+    "gates.director%%Claude Director gate: delegate 3+ file edits (unset: on)"
+    "gates.codex_director%%Codex Director gate: delegate 3+ file edits (unset: off)"
     "gates.verify%%verify gate: Stop hook blocks a turn that edited without verifying"
 )
 
@@ -100,7 +101,7 @@ _ck_save_state() {
     local k var
     # Hooks read gate choices at runtime from one file per gate, present only when the
     # gate is set explicitly, so an absent file is unset and each tool keeps its default.
-    for k in routing director verify; do
+    for k in routing director codex_director verify; do
         var="$(_ck_var "gates.$k")"
         if [[ -n "${!var}" ]]; then
             [[ "$(cat "$STATE_DIR/gate-$k" 2>/dev/null)" == "${!var}" ]] || echo "${!var}" > "$STATE_DIR/gate-$k"
@@ -319,10 +320,16 @@ craftkit_strip_frontmatter() {
 # On, only the CRAFTKIT-GATE-* marker lines go, so output matches a tree without them. The
 # CRAFTKIT-DIRECTOR block keeps its markers either way: Cursor and Gemini strip it themselves.
 # A dropped block that opened after a blank line takes one following blank line with it.
+# CRAFTKIT-TOOL-<CLAUDE|CODEX> blocks are runtime-specific prose in shared commands and
+# partials: kept only for the adapter that runs it (the caller's dynamic `adapter`), so one
+# tool never pays tokens for the other's instructions. No adapter in scope keeps every block.
 craftkit_strip_gate_blocks() {
-    awk -v r="${CK_gates_routing:-}" -v v="${CK_gates_verify:-}" -v d="${CK_gates_director:-}" '
+    awk -v r="${CK_gates_routing:-}" -v v="${CK_gates_verify:-}" -v d="${CK_gates_director:-}" -v t="${adapter:-}" '
         function off(g) { return (g == "ROUTING" && r == "off") || (g == "VERIFY" && v == "off") || (g == "DIRECTOR" && d == "off") }
         function bad(m) { printf "Error: %s:%d: %s, so gate prose cannot be stripped safely\n", FILENAME, FNR, m > "/dev/stderr"; failed = 1; exit 1 }
+        /^<!-- BEGIN CRAFTKIT-TOOL-(CLAUDE|CODEX) -->$/ { if (tblk != "") bad("BEGIN " $3 " inside " tblk); tblk = $3; if (t != "" && tolower(substr($3, 15)) != t) { tskip = 1; eat = prevblank } next }
+        /^<!-- END CRAFTKIT-TOOL-(CLAUDE|CODEX) -->$/ { if (tblk != $3) bad("END " $3 " without its BEGIN"); tblk = ""; if (tskip) { tskip = 0; pending = eat } next }
+        tskip { next }
         /^<!-- BEGIN CRAFTKIT-GATE-[A-Z]+ -->$/ { if (blk != "") bad("BEGIN " $3 " inside " blk); blk = $3; g = $3; sub(/^CRAFTKIT-GATE-/, "", g); if (off(g)) { skip = 1; eat = prevblank } next }
         /^<!-- END CRAFTKIT-GATE-[A-Z]+ -->$/ { if (blk != $3) bad("END " $3 " without its BEGIN"); blk = ""; if (skip) { skip = 0; pending = eat } next }
         /^<!-- BEGIN CRAFTKIT-DIRECTOR -->$/ && d == "off" { skip = 1; eat = prevblank; next }
@@ -330,7 +337,7 @@ craftkit_strip_gate_blocks() {
         skip { next }
         pending { pending = 0; if ($0 == "") next }
         { print; prevblank = ($0 == "") }
-        END { if (!failed && blk != "") bad("BEGIN " blk " never ends") }
+        END { if (!failed && blk != "") bad("BEGIN " blk " never ends"); if (!failed && tblk != "") bad("BEGIN " tblk " never ends") }
     ' "$1" > "$2" || exit 1
 }
 

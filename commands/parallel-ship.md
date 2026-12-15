@@ -31,6 +31,10 @@ Load context for the detected platform:
 
 ## Phase 1: Fast gates (all in parallel)
 
+<!-- BEGIN CRAFTKIT-TOOL-CODEX -->
+On Codex, apply the runtime evidence reuse rule before launching checks or reviewers.
+<!-- END CRAFTKIT-TOOL-CODEX -->
+
 The gates split by cost. Type/build and lint finish in seconds and run first, as parallel Bash calls; a failure there stops the run before any agent tokens are spent. The test suite is the slowest gate and nothing the agents do depends on it, so it launches in the **same message** as the Phase 2 agents rather than before them, and wall-clock becomes the slower of the two instead of their sum. The price: a branch whose tests fail has still paid for its agent review, whose findings are reported alongside the failure.
 
 | Platform | Type/build | Lint | Test (with coverage), launched in Phase 2 |
@@ -50,7 +54,7 @@ The gates split by cost. Type/build and lint finish in seconds and run first, as
 PHASE 1  (platform: <RN/web | Android | iOS>)
 type/build: PASS / FAIL / n-a
 lint:       PASS / FAIL
-test:       launched with Phase 2
+test:       reused / pending Phase 2
 → Proceeding to classification / BLOCKED: fix above first
 ```
 
@@ -64,7 +68,7 @@ Apply the parallel workflow classifier injected above. Announce selected agents 
 
 ## Phase 2: Tests + dynamic parallel agents
 
-Launch the platform's test command and selected agents using **Runtime execution** above. A test-only diff still runs tests. When tests finish, report:
+Launch the remaining tests and reviewers using **Runtime execution** above. A test-only diff still needs a test result. Report the completed or reused result:
 
 ```
 test:       PASS / FAIL (N tests)
@@ -76,11 +80,11 @@ Each specialist is isolated and read-only. Pass the task payload explicitly, lau
 
 **Do not wait by polling.** Never `grep`/`sleep`-loop over task output files (`tasks/*.output`) to detect completion. Use native completion notifications or the host wait tool to collect each agent and the background test result. Spin-loops keep running for minutes after the agents already finished. On wake, read the returned results and go straight to Phase 3.
 
-Every agent gets the same user message, prefixed `This is a pre-merge check. Be thorough.`.
-**Pass full file contents, not just the diff.** An agent holding only a diff cannot see the
-surrounding code, so it reads the files itself, and every read is a round-trip that re-sends its
-whole growing context: three reads on a 20k base bills about `20 + 28 + 36 + 44`, not `44`.
-Contents passed once cost once.
+<!-- BEGIN CRAFTKIT-TOOL-CODEX -->
+Use **Scoped reviewer packets (Codex pilot)** when requested.
+<!-- END CRAFTKIT-TOOL-CODEX -->
+By default every agent gets
+the same packet with full file contents and the diff.
 
 ```
 This is a pre-merge check. Be thorough.
